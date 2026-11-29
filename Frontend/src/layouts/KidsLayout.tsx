@@ -102,9 +102,53 @@ export default function KidsLayout() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#F8FAFC' }}>
+    <div className="kids-layout-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#F8FAFC' }}>
+      <aside className="kids-sidebar" aria-label="Thanh điều hướng học tập">
+        <Link to="/dashboard" className="kids-sidebar-brand">
+          <span className="kids-sidebar-brand-icon">🦉</span>
+          <span>
+            <strong>Kids English</strong>
+            <small>Học vui mỗi ngày</small>
+          </span>
+        </Link>
+
+        <nav className="kids-sidebar-nav" aria-label="Menu học tập">
+          {navLinks.map((link) => {
+            const active = location.pathname === link.to;
+            return (
+              <Link key={link.to} to={link.to} className={active ? 'is-active' : ''}>
+                <span aria-hidden="true">{link.icon}</span>
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
+          <Link to="/curriculum" className={location.pathname === '/curriculum' ? 'is-active' : ''}>
+            <span aria-hidden="true">🗺️</span>
+            <span>Chương trình học</span>
+          </Link>
+          <Link to="/placement-test" className={location.pathname === '/placement-test' ? 'is-active' : ''}>
+            <span aria-hidden="true">🎯</span>
+            <span>Đánh giá đầu vào</span>
+          </Link>
+        </nav>
+
+        <div className="kids-sidebar-bottom">
+          <button type="button" onClick={handleGoToParent}>
+            <span aria-hidden="true">👨‍👩‍👧</span>
+            <span>Góc Phụ Huynh</span>
+          </button>
+          {user?.role === 'ADMIN' && (
+            <Link to="/admin">
+              <span aria-hidden="true">🛡️</span>
+              <span>Trang quản trị</span>
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      <div className="kids-layout-content">
       {/* Top Header */}
-      <header style={{
+      <header className="kids-topbar" style={{
         backgroundColor: '#FFFFFF',
         borderBottom: '2.5px solid #E2E8F0',
         padding: '12px 24px',
@@ -113,7 +157,7 @@ export default function KidsLayout() {
         zIndex: 50,
         boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
       }}>
-        <div style={{
+        <div className="kids-topbar-inner" style={{
           maxWidth: '1200px',
           margin: '0 auto',
           display: 'flex',
@@ -123,7 +167,7 @@ export default function KidsLayout() {
           gap: '12px'
         }}>
           {/* Brand Logo */}
-          <Link to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+          <Link to="/dashboard" className="kids-topbar-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
             <span style={{ fontSize: '48px', lineHeight: 1 }}>🦉</span>
             <div>
               <span style={{
@@ -142,7 +186,7 @@ export default function KidsLayout() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <nav className="kids-topbar-nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {navLinks.map((link) => {
               const active = location.pathname === link.to;
               return (
@@ -173,7 +217,7 @@ export default function KidsLayout() {
           </nav>
 
           {/* User Status Badges */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="kids-topbar-status" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             {/* Streak */}
             <div style={{
               display: 'flex',
@@ -226,6 +270,12 @@ export default function KidsLayout() {
             }}>
               <span style={{ fontSize: '26px', lineHeight: 1 }}>🪙</span>
               <span>{rewards?.total_coins ?? 0}</span>
+            </div>
+
+            {/* Badges are loaded from the same rewards API as the other counters. */}
+            <div className="kids-reward-badge" title="Huy hiệu đã mở khóa">
+              <span aria-hidden="true">🏆</span>
+              <span>{rewards?.badges?.length ?? 0}</span>
             </div>
 
             {/* User Login/Logout Status */}
@@ -517,12 +567,12 @@ export default function KidsLayout() {
       )}
 
       {/* Main Content View */}
-      <main style={{ flex: 1, padding: '24px 16px', maxWidth: '1200px', width: '100%', margin: '0 auto' }}>
+      <main className="kids-main-content" style={{ flex: 1, padding: '24px 16px', maxWidth: '1200px', width: '100%', margin: '0 auto' }}>
         <Outlet />
       </main>
 
       {/* Playful Footer */}
-      <footer style={{
+      <footer className="kids-footer" style={{
         backgroundColor: '#FFFFFF',
         borderTop: '2.5px solid #E2E8F0',
         padding: '24px 16px',
@@ -535,6 +585,7 @@ export default function KidsLayout() {
           </p>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
