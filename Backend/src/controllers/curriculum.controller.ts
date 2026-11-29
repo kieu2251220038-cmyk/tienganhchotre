@@ -48,15 +48,15 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
             },
             '7': {
                 stage: 'Tiểu Học Lớp 2 (Primary Grade 2)',
-                summary: 'Mở rộng số đếm 1-10, phương tiện giao thông và đồ dùng học tập qua nghe, nhìn, đọc từ và trò chơi.',
+                summary: 'Mở rộng số đếm 6-10, phương tiện giao thông và đồ dùng học tập qua nghe, nhìn, đọc từ và trò chơi.',
                 cefr: 'A1 Starter Level 2',
-                coreFocus: ['Số đếm 1-10 (Numbers)', 'Phương tiện giao thông (Transport)', 'Đồ dùng học tập (School Supplies)', 'Xếp chữ cái theo hình']
+                coreFocus: ['Số đếm 6-10 (Numbers)', 'Phương tiện giao thông (Transport)', 'Đồ dùng học tập (School Supplies)', 'Xếp chữ cái theo hình']
             },
             '8': {
                 stage: 'Tiểu Học Lớp 3 (Primary Grade 3)',
-                summary: 'Ôn tập từ vựng, nhận biết đồ vật trong nhà và luyện sắp xếp chữ cái thành từ tiếng Anh qua hình ảnh.',
+                summary: 'Bé 8 tuổi học đồ vật trong nhà, đồ dùng nhà bếp, thiên nhiên và thời tiết qua nghe, nhìn, đọc từ và trò chơi.',
                 cefr: 'A1+ Explorer Mover',
-                coreFocus: ['Ôn tập từ vựng (Vocabulary Review)', 'Đồ vật trong nhà (Household Items)', 'Sắp xếp chữ cái (Spelling)', 'Nghe và phát âm từ']
+                coreFocus: ['Đồ vật trong nhà (Household Objects)', 'Đồ dùng nhà bếp (Kitchen Items)', 'Thiên nhiên (Nature)', 'Thời tiết (Weather)']
             }
         };
 

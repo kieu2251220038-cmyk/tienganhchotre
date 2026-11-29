@@ -158,6 +158,18 @@ import age8TableIllustration from '../assets/vocabulary/age8-table.png';
 import age8ChairIllustration from '../assets/vocabulary/age8-chair.png';
 import age8DoorIllustration from '../assets/vocabulary/age8-door.png';
 import age8WindowIllustration from '../assets/vocabulary/age8-window.png';
+import age8CupIllustration from '../assets/vocabulary/age8-cup.png';
+import age8PlateIllustration from '../assets/vocabulary/age8-plate.png';
+import age8SpoonIllustration from '../assets/vocabulary/age8-spoon.png';
+import age8ForkIllustration from '../assets/vocabulary/age8-fork.png';
+import age8BowlIllustration from '../assets/vocabulary/age8-bowl.png';
+import age8SunIllustration from '../assets/vocabulary/age8-sun.png';
+import age8FlowerIllustration from '../assets/vocabulary/age8-flower.png';
+import age8MoonIllustration from '../assets/vocabulary/age8-moon.png';
+import age8EarthIllustration from '../assets/vocabulary/age8-earth.png';
+import age8HotIllustration from '../assets/vocabulary/age8-hot.png';
+import age8ColdIllustration from '../assets/vocabulary/age8-cold.png';
+import age8RainbowIllustration from '../assets/vocabulary/age8-rainbow.png';
 import youAreWelcomeIllustration from '../assets/vocabulary/you-are-welcome.png';
 import animalCatIllustration from '../assets/vocabulary/animal-cat.png';
 import animalDogIllustration from '../assets/vocabulary/animal-dog.png';
@@ -336,6 +348,18 @@ const GENERATED_VISUALS: Record<string, string> = {
   chair: age8ChairIllustration,
   door: age8DoorIllustration,
   window: age8WindowIllustration,
+  cup: age8CupIllustration,
+  plate: age8PlateIllustration,
+  spoon: age8SpoonIllustration,
+  fork: age8ForkIllustration,
+  bowl: age8BowlIllustration,
+  sun: age8SunIllustration,
+  flower: age8FlowerIllustration,
+  moon: age8MoonIllustration,
+  earth: age8EarthIllustration,
+  hot: age8HotIllustration,
+  cold: age8ColdIllustration,
+  rainbow: age8RainbowIllustration,
   'you are welcome': youAreWelcomeIllustration,
   'the cat is small.': smallIllustration,
   'the dog is big.': bigIllustration,

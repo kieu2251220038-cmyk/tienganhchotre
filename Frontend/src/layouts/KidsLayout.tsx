@@ -122,14 +122,6 @@ export default function KidsLayout() {
               </Link>
             );
           })}
-          <Link to="/curriculum" className={location.pathname === '/curriculum' ? 'is-active' : ''}>
-            <span aria-hidden="true">🗺️</span>
-            <span>Chương trình học</span>
-          </Link>
-          <Link to="/placement-test" className={location.pathname === '/placement-test' ? 'is-active' : ''}>
-            <span aria-hidden="true">🎯</span>
-            <span>Đánh giá đầu vào</span>
-          </Link>
         </nav>
 
         <div className="kids-sidebar-bottom">

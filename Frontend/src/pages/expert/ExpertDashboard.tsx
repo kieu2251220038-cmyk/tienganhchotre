@@ -131,17 +131,60 @@ export default function ExpertDashboard() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1200px', margin: '0 auto' }}>
+    <div className="expert-portal-shell" id="expert-overview">
+      <aside className="expert-sidebar" aria-label="Điều hướng không gian chuyên gia">
+        <Link to="/" className="expert-brand">
+          <span className="expert-brand-mark" aria-hidden="true">✦</span>
+          <span>
+            <strong>English Kids</strong>
+            <small>Cổng chuyên gia</small>
+          </span>
+        </Link>
+
+        <div className="expert-sidebar-group">
+          <span className="expert-sidebar-label">QUẢN LÝ</span>
+          <nav className="expert-sidebar-nav">
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('ALL'); setFilterAge('ALL'); }}>
+              <span aria-hidden="true">▦</span><span>Tổng quan</span>
+            </button>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('ALL'); setFilterAge('ALL'); }}>
+              <span aria-hidden="true">▤</span><span>Tất cả bài học</span>
+            </button>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('PENDING'); setFilterAge('ALL'); }}>
+              <span aria-hidden="true">◷</span><span>Bài học cần duyệt</span>
+            </button>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('APPROVED'); setFilterAge('ALL'); }}>
+              <span aria-hidden="true">☑</span><span>Bài học đã duyệt</span>
+            </button>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('REJECTED'); setFilterAge('ALL'); }}>
+              <span aria-hidden="true">✎</span><span>Bài học cần sửa</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="expert-sidebar-group expert-sidebar-account">
+          <span className="expert-sidebar-label">TÀI KHOẢN</span>
+          <button type="button" onClick={() => { sounds.playClick(); setProfileModalOpen(true); }} className="is-active">
+            <span aria-hidden="true">♙</span><span>Hồ sơ chuyên gia</span>
+          </button>
+          <Link to="/">
+            <span aria-hidden="true">⌂</span><span>Trang học của bé</span>
+          </Link>
+        </div>
+      </aside>
+
+      <main className="expert-main">
+        <div className="expert-page">
       {/* Header Cổng Chuyên Gia */}
-      <div style={{
+      <div className="expert-topbar" style={{
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
         padding: '16px 24px',
         borderRadius: '20px',
-        border: '2px solid #DDD6FE',
-        boxShadow: '0 4px 12px rgba(109, 40, 217, 0.05)',
+        border: '2px solid #A7F3D0',
+        boxShadow: '0 4px 12px rgba(16, 185, 129, 0.06)',
         flexWrap: 'wrap',
         gap: '12px'
       }}>
@@ -149,12 +192,12 @@ export default function ExpertDashboard() {
           <span style={{ fontSize: '36px' }}>👩‍🏫</span>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 800, color: '#581C87', margin: 0 }}>
-                Cổng Kiểm Định Sư Phạm - Hội Đồng Chuyên Gia
+              <h1 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 800, color: '#065F46', margin: 0 }}>
+                Hồ sơ chuyên gia
               </h1>
             </div>
-            <p style={{ fontSize: '13px', color: '#6D28D9', margin: '4px 0 0', fontWeight: 600 }}>
-              Xin chào {expertUser?.display_name || 'Chuyên gia'}! Thẩm định nội dung và phê duyệt bài học chuẩn hóa cho trẻ 3-8 tuổi.
+            <p style={{ fontSize: '13px', color: '#047857', margin: '4px 0 0', fontWeight: 600 }}>
+              Quản lý và đánh giá nội dung học tập cho trẻ 3–8 tuổi.
             </p>
           </div>
         </div>
@@ -166,9 +209,9 @@ export default function ExpertDashboard() {
             style={{
               padding: '8px 16px',
               borderRadius: '12px',
-              border: '1.5px solid #C4B5FD',
-              backgroundColor: '#F5F3FF',
-              color: '#6D28D9',
+              border: '1.5px solid #6EE7B7',
+              backgroundColor: '#ECFDF5',
+              color: '#047857',
               fontSize: '13px',
               fontWeight: 800,
               cursor: 'pointer'
@@ -204,9 +247,9 @@ export default function ExpertDashboard() {
             style={{
               padding: '8px 16px',
               borderRadius: '12px',
-              border: '1.5px solid #D8B4FE',
-              backgroundColor: '#F3E8FF',
-              color: '#7E22CE',
+              border: '1.5px solid #6EE7B7',
+              backgroundColor: '#D1FAE5',
+              color: '#047857',
               fontSize: '13px',
               fontWeight: 800,
               cursor: 'pointer',
@@ -242,12 +285,12 @@ export default function ExpertDashboard() {
       )}
 
       {/* ================= EXPERT HEADER ================= */}
-      <section style={{
-        background: 'linear-gradient(135deg, #FAF5FF 0%, #EFF6FF 50%, #ECFDF5 100%)',
-        border: '3px solid #C084FC',
+      <section className="expert-welcome" style={{
+        background: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 50%, #F0FDFA 100%)',
+        border: '3px solid #6EE7B7',
         borderRadius: '28px',
         padding: '32px',
-        boxShadow: '0 8px 0 #E9D5FF',
+        boxShadow: '0 8px 0 #A7F3D0',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -259,14 +302,14 @@ export default function ExpertDashboard() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            backgroundColor: '#8B5CF6',
+            backgroundColor: '#10B981',
             color: '#FFFFFF',
             padding: '6px 16px',
             borderRadius: '999px',
             fontWeight: 800,
             fontSize: '13px',
             marginBottom: '12px',
-            boxShadow: '0 3px 0 #7C3AED'
+            boxShadow: '0 3px 0 #047857'
           }}>
             <span>👩‍🏫 CỔNG KIỂM ĐỊNH SƯ PHẠM • CHUYÊN GIA GIÁO DỤC</span>
           </div>
@@ -275,14 +318,14 @@ export default function ExpertDashboard() {
             fontFamily: 'Fredoka, sans-serif',
             fontSize: '32px',
             fontWeight: 800,
-            color: '#4C1D95',
+            color: '#065F46',
             lineHeight: 1.25,
             marginBottom: '10px'
           }}>
             Hội Đồng Đánh Giá & Phê Duyệt Bài Học (3 - 8 Tuổi)
           </h1>
 
-          <p style={{ fontSize: '15px', color: '#5B21B6', fontWeight: 600, lineHeight: 1.6, marginBottom: '18px' }}>
+          <p style={{ fontSize: '15px', color: '#047857', fontWeight: 600, lineHeight: 1.6, marginBottom: '18px' }}>
             Xin chào <strong>{expertUser?.display_name || 'Chuyên gia giáo dục'}</strong>. Tại đây bạn có quyền thẩm định chất lượng bài học, đối chiếu khung chuẩn CEFR Pre-A1/A1 và phê duyệt xuất bản bài học lên hệ thống cho trẻ em học tập.
           </p>
 
@@ -297,9 +340,9 @@ export default function ExpertDashboard() {
                 fontSize: '14px',
                 cursor: 'pointer',
                 border: 'none',
-                backgroundColor: activeTab === 'reviews' ? '#8B5CF6' : '#FFFFFF',
-                color: activeTab === 'reviews' ? '#FFFFFF' : '#6D28D9',
-                boxShadow: activeTab === 'reviews' ? '0 4px 0 #6D28D9' : '0 3px 0 #E2E8F0'
+                backgroundColor: activeTab === 'reviews' ? '#10B981' : '#FFFFFF',
+                color: activeTab === 'reviews' ? '#FFFFFF' : '#047857',
+                boxShadow: activeTab === 'reviews' ? '0 4px 0 #047857' : '0 3px 0 #E2E8F0'
               }}
             >
               📋 Danh Sách Bài Học Cần Duyệt
@@ -316,13 +359,13 @@ export default function ExpertDashboard() {
           <div style={{
             marginTop: '8px',
             backgroundColor: '#FFFFFF',
-            border: '2px solid #8B5CF6',
+            border: '2px solid #6EE7B7',
             borderRadius: '16px',
             padding: '6px 12px',
             fontFamily: 'Fredoka, sans-serif',
             fontWeight: 800,
             fontSize: '13px',
-            color: '#6D28D9'
+            color: '#047857'
           }}>
             {expertUser?.display_name || 'Chuyên gia giáo dục'}
           </div>
@@ -330,7 +373,7 @@ export default function ExpertDashboard() {
       </section>
 
       {/* ================= STATS CARDS ================= */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px' }}>
+      <div className="expert-stats-grid" id="expert-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px' }}>
         <div style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '20px',
@@ -396,17 +439,17 @@ export default function ExpertDashboard() {
         </div>
 
         <div style={{
-          backgroundColor: '#F5F3FF',
+          backgroundColor: '#ECFDF5',
           borderRadius: '20px',
           padding: '20px',
-          border: '2px solid #C084FC',
+          border: '2px solid #6EE7B7',
           boxShadow: '0 4px 10px rgba(0,0,0,0.02)'
         }}>
-          <div style={{ fontSize: '13px', color: '#6D28D9', fontWeight: 700 }}>TỶ LỆ CHUẨN HÓA</div>
-          <div style={{ fontSize: '32px', fontWeight: 800, color: '#5B21B6', fontFamily: 'Fredoka, sans-serif', marginTop: '4px' }}>
+          <div style={{ fontSize: '13px', color: '#047857', fontWeight: 700 }}>TỶ LỆ CHUẨN HÓA</div>
+          <div style={{ fontSize: '32px', fontWeight: 800, color: '#065F46', fontFamily: 'Fredoka, sans-serif', marginTop: '4px' }}>
             {stats?.approval_rate || 0}%
           </div>
-          <div style={{ fontSize: '12px', color: '#7C3AED', fontWeight: 700, marginTop: '4px' }}>
+          <div style={{ fontSize: '12px', color: '#059669', fontWeight: 700, marginTop: '4px' }}>
             Theo chuẩn mầm non & tiểu học
           </div>
         </div>
@@ -415,8 +458,16 @@ export default function ExpertDashboard() {
       {/* ================= TAB 1: DANH SÁCH BÀI HỌC KIỂM DUYỆT ================= */}
       {activeTab === 'reviews' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div className="expert-list-heading" id="expert-reviews">
+            <div>
+              <span className="expert-section-kicker">KHÔNG GIAN CHUYÊN GIA</span>
+              <h2>Danh sách bài học</h2>
+              <p>Kiểm tra nội dung và phê duyệt bài học chất lượng cho trẻ 3–8 tuổi.</p>
+            </div>
+            <span className="expert-live-pill"><span aria-hidden="true">●</span> Dữ liệu từ hệ thống</span>
+          </div>
           {/* Bộ lọc kiểm duyệt */}
-          <div style={{
+          <div className="expert-filters-card" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '20px',
             padding: '18px 24px',
@@ -446,9 +497,9 @@ export default function ExpertDashboard() {
                     fontWeight: 700,
                     fontSize: '13px',
                     cursor: 'pointer',
-                    border: filterStatus === s.key ? '2px solid #8B5CF6' : '1px solid #CBD5E1',
-                    backgroundColor: filterStatus === s.key ? '#F5F3FF' : '#FFFFFF',
-                    color: filterStatus === s.key ? '#6D28D9' : '#475569'
+                    border: filterStatus === s.key ? '2px solid #34D399' : '1px solid #CBD5E1',
+                    backgroundColor: filterStatus === s.key ? '#ECFDF5' : '#FFFFFF',
+                    color: filterStatus === s.key ? '#047857' : '#475569'
                   }}
                 >
                   {s.label}
@@ -495,7 +546,7 @@ export default function ExpertDashboard() {
               Đang tải danh sách bài học... ⏳
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="expert-lesson-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {lessons.map((lesson) => {
                 const statusBadge: Record<ApprovalStatus, { label: string; bg: string; color: string; border: string }> = {
                   'APPROVED': { label: '✓ ĐÃ DUYỆT ĐẠT CHUẨN', bg: '#DCFCE7', color: '#166534', border: '#86EFAC' },
@@ -547,8 +598,8 @@ export default function ExpertDashboard() {
                         </span>
 
                         <span style={{
-                          backgroundColor: '#EFF6FF',
-                          color: '#1D4ED8',
+                          backgroundColor: '#ECFDF5',
+                          color: '#047857',
                           padding: '2px 8px',
                           borderRadius: '6px',
                           fontSize: '11px',
@@ -602,9 +653,9 @@ export default function ExpertDashboard() {
                         type="button"
                         onClick={() => handleOpenLessonDetail(lesson)}
                         style={{
-                          backgroundColor: '#EFF6FF',
-                          color: '#1D4ED8',
-                          border: '1.5px solid #93C5FD',
+                          backgroundColor: '#ECFDF5',
+                          color: '#047857',
+                          border: '1.5px solid #6EE7B7',
                           borderRadius: '12px',
                           padding: '10px 16px',
                           fontFamily: 'Fredoka, sans-serif',
@@ -784,7 +835,7 @@ export default function ExpertDashboard() {
           <div style={{ backgroundColor: '#FFFFFF', borderRadius: '24px', width: '100%', maxWidth: '920px', maxHeight: '90vh', overflowY: 'auto', padding: '28px', boxShadow: '0 24px 50px rgba(15, 23, 42, 0.24)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#1D4ED8', border: '1.5px solid #93C5FD', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', fontWeight: 800 }}>👁 XEM NỘI DUNG BÀI HỌC</span>
+                <span style={{ display: 'inline-block', backgroundColor: '#ECFDF5', color: '#047857', border: '1.5px solid #6EE7B7', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', fontWeight: 800 }}>👁 XEM NỘI DUNG BÀI HỌC</span>
                 <h2 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '24px', color: '#1E293B', margin: '10px 0 4px' }}>{lessonDetail.lesson.title}</h2>
                 <div style={{ color: '#64748B', fontSize: '13px' }}>
                   {lessonDetail.lesson.course_title} · {lessonDetail.lesson.topic_name} · Trẻ {lessonDetail.lesson.target_age || lessonDetail.lesson.age_group || '3–8'} tuổi
@@ -798,7 +849,7 @@ export default function ExpertDashboard() {
             </div>
 
             <section style={{ marginTop: '20px' }}>
-              <h3 style={{ color: '#6D28D9', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📋 Nội dung triển khai</h3>
+              <h3 style={{ color: '#047857', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📋 Nội dung triển khai</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                 <div style={{ border: '1.5px solid #E2E8F0', borderRadius: '12px', padding: '10px', backgroundColor: '#F8FAFC' }}>
                   <div style={{ color: '#64748B', fontSize: '12px', fontWeight: 700 }}>Loại bài</div>
@@ -815,7 +866,7 @@ export default function ExpertDashboard() {
               </div>
 
               {lessonDetail.lesson.sample_materials_url && (
-                <a href={lessonDetail.lesson.sample_materials_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '10px', color: '#2563EB', fontWeight: 700 }}>
+                <a href={lessonDetail.lesson.sample_materials_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '10px', color: '#059669', fontWeight: 700 }}>
                   🔗 Mở tài liệu mẫu của bài học
                 </a>
               )}
@@ -840,7 +891,7 @@ export default function ExpertDashboard() {
             </section>
 
             <section style={{ marginTop: '20px' }}>
-              <h3 style={{ color: '#6D28D9', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📚 Từ vựng trong bài ({lessonDetail.vocabularies.length})</h3>
+              <h3 style={{ color: '#047857', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📚 Từ vựng trong bài ({lessonDetail.vocabularies.length})</h3>
               {lessonDetail.vocabularies.length > 0 ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px' }}>
                   {lessonDetail.vocabularies.map((vocabulary) => (
@@ -858,7 +909,7 @@ export default function ExpertDashboard() {
             </section>
 
             <section style={{ marginTop: '20px' }}>
-              <h3 style={{ color: '#6D28D9', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📝 Câu hỏi và đáp án ({lessonDetail.questions.length})</h3>
+              <h3 style={{ color: '#047857', fontFamily: 'Fredoka, sans-serif', margin: '0 0 10px' }}>📝 Câu hỏi và đáp án ({lessonDetail.questions.length})</h3>
               {lessonDetail.questions.length > 0 ? lessonDetail.questions.map((question, index) => (
                 <div key={question.id} style={{ border: '1.5px solid #E2E8F0', borderRadius: '14px', padding: '14px', marginBottom: '10px' }}>
                   <div style={{ color: '#1E293B', fontWeight: 800 }}>{index + 1}. {question.question_text}</div>
@@ -896,6 +947,8 @@ export default function ExpertDashboard() {
           onSaved={handleProfileSaved}
         />
       )}
+        </div>
+      </main>
     </div>
   );
 }

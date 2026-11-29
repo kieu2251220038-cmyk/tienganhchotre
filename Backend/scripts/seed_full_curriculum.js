@@ -7,8 +7,8 @@ const courses = [
   { age: '4', title: 'Bậc 2: Bé 4 tuổi - Màu sắc và con vật', description: 'Nhận biết màu sắc và con vật qua 2 chặng hình ảnh.' },
   { age: '5', title: 'Bậc 3: Bé 5 tuổi - Trái cây, đồ chơi và gia đình', description: 'Mở rộng vốn từ về trái cây, đồ chơi và các thành viên trong gia đình.' },
   { age: '6', title: 'Bậc 4: Bé 6 tuổi - Số đếm, cơ thể và đồ ăn', description: 'Luyện số đếm 1-5, bộ phận cơ thể và đồ ăn qua hình ảnh trực quan.' },
-  { age: '7', title: 'Bậc 5: Bé 7 tuổi - Số đếm, giao thông và học tập', description: 'Học số đếm 1-10, phương tiện giao thông và đồ dùng học tập.' },
-  { age: '8', title: 'Bậc 6: Bé 8 tuổi - Ôn tập và sắp xếp chữ cái', description: 'Ôn tập từ vựng, đồ vật trong nhà và sắp xếp chữ cái thành từ tiếng Anh.' }
+  { age: '7', title: 'Bậc 5: Bé 7 tuổi - Số đếm 6-10, giao thông và học tập', description: 'Học số đếm 6-10, phương tiện giao thông và đồ dùng học tập.' },
+  { age: '8', title: 'Bậc 6: Bé 8 tuổi - Đồ vật, nhà bếp, thiên nhiên và thời tiết', description: 'Bé 8 tuổi học đồ vật trong nhà, đồ dùng nhà bếp, thiên nhiên và thời tiết qua hình ảnh, nghe và trò chơi.' }
 ];
 
 const curriculum = {
@@ -32,14 +32,15 @@ const curriculum = {
     ['Food', 'Nhận biết và gọi tên các món ăn quen thuộc.', ['Milk', 'Bread', 'Rice', 'Egg', 'Noodles']]
   ],
   '7': [
-    ['Numbers 1-10', 'Luyện nhận biết và đọc số đếm từ 1 đến 10.', ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']],
+    ['Numbers 6-10', 'Luyện nhận biết và đọc số đếm từ 6 đến 10.', ['Six', 'Seven', 'Eight', 'Nine', 'Ten']],
     ['Transport', 'Nhận biết và gọi tên các phương tiện giao thông.', ['Car', 'Bus', 'Bike', 'Train', 'Plane']],
     ['School Supplies', 'Nhận biết và gọi tên các đồ dùng học tập.', ['Book', 'Pencil', 'Pen', 'Notebook', 'Ruler', 'Eraser']]
   ],
   '8': [
-    ['Vocabulary Review', 'Ôn tập các từ vựng quen thuộc đã học ở những bậc trước.', ['Apple', 'Cat', 'Red', 'Ball', 'Father', 'Book', 'Car', 'Milk']],
-    ['Household Items', 'Nhận biết và gọi tên các đồ vật quen thuộc trong nhà.', ['Home', 'Bedroom', 'Kitchen', 'Bathroom', 'Living room', 'Bed', 'Table', 'Chair', 'Door', 'Window']],
-    ['Alphabet Order', 'Luyện sắp xếp các chữ cái để tạo thành từ tiếng Anh.', ['Cat', 'Dog', 'Book', 'Ball', 'Apple']]
+    ['Household Objects', 'Nhận biết và gọi tên các đồ vật quen thuộc trong nhà.', ['Bed', 'Table', 'Chair', 'Door', 'Window', 'Bedroom', 'Living room']],
+    ['Kitchen Items', 'Nhận biết và gọi tên các đồ dùng quen thuộc trong nhà bếp.', ['Cup', 'Plate', 'Spoon', 'Fork', 'Bowl']],
+    ['Nature', 'Nhận biết và mô tả các yếu tố quen thuộc trong thiên nhiên.', ['Sun', 'Flower', 'Tree', 'River', 'Mountain', 'Forest', 'Moon', 'Earth']],
+    ['Weather', 'Nhận biết và mô tả thời tiết hằng ngày bằng từ vựng cơ bản.', ['Sunny', 'Rainy', 'Cloudy', 'Windy', 'Hot', 'Cold', 'Rainbow']]
   ]
 };
 
@@ -48,8 +49,8 @@ courses[0].description = 'Bé 3 tuổi học nhận diện 26 chữ cái A-Z the
 courses[1].description = 'Bé 4 tuổi học màu sắc và con vật theo 2 chặng qua tranh.';
 courses[2].description = 'Bé 5 tuổi học trái cây, đồ chơi và gia đình qua từ vựng trực quan.';
 courses[3].description = 'Bé 6 tuổi học số đếm 1-5, bộ phận cơ thể và đồ ăn.';
-courses[4].description = 'Bé 7 tuổi học số đếm 1-10, phương tiện giao thông và đồ dùng học tập.';
-courses[5].description = 'Bé 8 tuổi ôn tập từ vựng, học đồ vật trong nhà và sắp xếp chữ cái thành từ.';
+courses[4].description = 'Bé 7 tuổi học số đếm 6-10, phương tiện giao thông và đồ dùng học tập.';
+courses[5].description = 'Bé 8 tuổi học đồ vật trong nhà, đồ dùng nhà bếp, thiên nhiên và thời tiết qua hình ảnh, nghe và trò chơi.';
 
 const lessonTypes = ['FLASHCARD', 'FLASHCARD', 'SPEAKING', 'GAME', 'QUIZ'];
 const lessonTitles = ['Learn Vocabulary', 'Flashcards', 'Listening & Speaking', 'Mini-game', 'Quiz & Rewards'];
@@ -87,10 +88,10 @@ const lessonTitlesByAge = {
     'Trò chơi sắp xếp chữ cái theo hình'
   ],
   '8': [
-    'Ôn tập từ và đồ vật trong nhà qua hình ảnh',
+    'Học đồ vật, nhà bếp, thiên nhiên và thời tiết qua hình ảnh',
     'Nói từ vựng với AI',
-    'Quiz: Ôn tập từ vựng',
-    'Trò chơi sắp xếp chữ cái theo hình'
+    'Quiz: Nhận biết từ đúng',
+    'Trò chơi ghi nhớ từ và hình'
   ]
 };
 const lessonTypesByAge = {
@@ -113,7 +114,7 @@ const wordMeanings = {
   Bread: 'Bánh mì', Big: 'To', Small: 'Nhỏ', Father: 'Bố', Mother: 'Mẹ', Sister: 'Chị/em gái', Brother: 'Anh/em trai',
   Head: 'Đầu', Eyes: 'Mắt', Nose: 'Mũi', Mouth: 'Miệng', Hands: 'Bàn tay', Happy: 'Vui', Sad: 'Buồn', Angry: 'Tức giận', Tired: 'Mệt mỏi',
   Shirt: 'Áo sơ mi', Dress: 'Váy', Shoes: 'Giày', Hat: 'Mũ', Bedroom: 'Phòng ngủ', Kitchen: 'Nhà bếp', Bathroom: 'Phòng tắm',
-  'Living room': 'Phòng khách', Apples: 'Những quả táo', Cats: 'Những con mèo', Books: 'Sách', Games: 'Trò chơi', Goodbye: 'Tạm biệt',
+  'Living room': 'Phòng khách', Cup: 'Cái cốc', Plate: 'Cái đĩa', Spoon: 'Cái thìa', Fork: 'Cái nĩa', Bowl: 'Cái bát', Apples: 'Những quả táo', Cats: 'Những con mèo', Books: 'Sách', Games: 'Trò chơi', Goodbye: 'Tạm biệt',
   'Good morning': 'Chào buổi sáng', 'Good afternoon': 'Chào buổi chiều', 'Good night': 'Chúc ngủ ngon', Name: 'Tên', Age: 'Tuổi', Six: 'Sáu', Friend: 'Bạn bè',
   Notebook: 'Vở', Ruler: 'Thước kẻ', Eraser: 'Cục tẩy', Pen: 'Bút mực', Run: 'Chạy', Walk: 'Đi bộ', Read: 'Đọc', What: 'Cái gì', Color: 'Màu sắc',
   This: 'Cái này', That: 'Cái kia', Sunny: 'Có nắng', Rainy: 'Có mưa', Cloudy: 'Nhiều mây', Windy: 'Có gió', Wake: 'Thức dậy',
@@ -157,6 +158,14 @@ const alphabetPhonetics = {
   M: '/ɛm/', N: '/ɛn/', O: '/oʊ/', P: '/piː/', Q: '/kjuː/', R: '/ɑːr/',
   S: '/ɛs/', T: '/tiː/', U: '/juː/', V: '/viː/', W: '/ˈdʌbəl.juː/', X: '/ɛks/',
   Y: '/waɪ/', Z: '/ziː/'
+};
+
+const wordPhonetics = {
+  Cup: '/kʌp/',
+  Plate: '/pleɪt/',
+  Spoon: '/spuːn/',
+  Fork: '/fɔːrk/',
+  Bowl: '/boʊl/'
 };
 
 const alphabetStarterWords = [
@@ -265,7 +274,7 @@ async function hideExtraTopics(connection, courseId, retainedTopicIds) {
 async function upsertVocabulary(connection, topicId, words) {
   for (const word of words) {
     const meaning = wordMeanings[word] || word;
-    const phonetic = alphabetPhonetics[word] || '';
+    const phonetic = wordPhonetics[word] || alphabetPhonetics[word] || '';
     const [rows] = await connection.query('SELECT id FROM vocabularies WHERE topic_id = ? AND word = ? LIMIT 1', [topicId, word]);
     if (rows.length === 0) {
       await connection.query('INSERT INTO vocabularies (topic_id, word, meaning_vi, phonetic) VALUES (?, ?, ?, ?)', [topicId, word, meaning, phonetic]);

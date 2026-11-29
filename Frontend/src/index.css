@@ -1354,3 +1354,182 @@ h1, h2, h3, h4, h5, h6 {
   .classic-stage-parts span { font-size: 8px; padding: 3px 5px; }
   .classic-stage-footer { align-items: flex-start; flex-direction: column; }
 }
+
+/* Expert portal visual refresh. Data, filters and review actions remain in
+   ExpertDashboard; these styles only shape the surrounding workspace. */
+.expert-portal-shell {
+  min-height: 100vh;
+  display: flex;
+  background: #f6f7fb;
+  color: #17213a;
+}
+
+.expert-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex: 0 0 232px;
+  width: 232px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 31px;
+  padding: 25px 15px 22px;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #e5e7ef;
+}
+
+.expert-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+  color: #10b981;
+  text-decoration: none;
+}
+
+.expert-brand-mark {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #10b981;
+  color: #fff;
+  font-size: 25px;
+  box-shadow: 0 5px 0 #a7f3d0;
+}
+
+.expert-brand strong { display: block; font-family: var(--font-fun); font-size: 20px; line-height: 1.1; }
+.expert-brand small { display: block; margin-top: 4px; color: #8b91a6; font-size: 11px; font-weight: 700; }
+
+.expert-sidebar-group { display: grid; gap: 9px; }
+.expert-sidebar-label { padding: 0 10px; color: #9aa0b5; font-size: 10px; font-weight: 900; letter-spacing: 1.1px; }
+.expert-sidebar-nav { display: grid; gap: 4px; }
+.expert-sidebar-nav a,
+.expert-sidebar-nav button,
+.expert-sidebar-account a,
+.expert-sidebar-account button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #68718a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+
+.expert-sidebar-nav a > span:first-child,
+.expert-sidebar-nav button > span:first-child,
+.expert-sidebar-account a > span:first-child,
+.expert-sidebar-account button > span:first-child {
+  width: 20px;
+  color: #68718a;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+
+.expert-sidebar-nav a:hover,
+.expert-sidebar-nav button:hover,
+.expert-sidebar-account a:hover,
+.expert-sidebar-account button:hover {
+  color: #047857;
+  background: #ecfdf5;
+  transform: translateX(2px);
+}
+
+.expert-sidebar-nav button.is-active,
+.expert-sidebar-account button.is-active {
+  color: #047857;
+  background: #d1fae5;
+}
+
+.expert-sidebar-nav button.is-active > span:first-child,
+.expert-sidebar-account button.is-active > span:first-child { color: #047857; }
+.expert-sidebar-account { margin-top: auto; padding-top: 20px; border-top: 1px solid #eff0f5; }
+
+.expert-main { min-width: 0; flex: 1 1 auto; padding: 18px 28px 40px; }
+.expert-page { width: min(100%, 1010px); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+.expert-topbar {
+  border: 1px solid #e5e7ef !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 7px rgba(56, 50, 105, .04) !important;
+  padding: 14px 20px !important;
+}
+
+.expert-topbar h1 { color: #065f46 !important; font-size: 17px !important; }
+.expert-topbar p { color: #7e8296 !important; font-weight: 600 !important; }
+.expert-topbar button,
+.expert-topbar a { border-radius: 10px !important; }
+
+.expert-welcome {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #f0fdfa 100%) !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 24px rgba(99, 75, 181, .08) !important;
+  padding: 28px 25px !important;
+}
+
+.expert-stats-grid { gap: 12px !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.expert-stats-grid > div { min-height: 145px; border-radius: 16px !important; padding: 17px !important; box-shadow: 0 3px 12px rgba(44, 49, 85, .04) !important; }
+.expert-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 3px 3px 0;
+}
+
+.expert-section-kicker { color: #047857; font-size: 11px; font-weight: 900; letter-spacing: .8px; }
+.expert-list-heading h2 { margin: 4px 0 2px; color: #18203b; font-size: 22px; }
+.expert-list-heading p { color: #8a91a5; font-size: 13px; }
+.expert-live-pill { padding: 8px 11px; border: 1px solid #d9f0e6; border-radius: 999px; background: #f2fbf7; color: #218862; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.expert-live-pill span { color: #40b685; font-size: 9px; vertical-align: 1px; }
+.expert-filters-card { border: 1px solid #e5e7ef !important; border-radius: 15px !important; box-shadow: 0 3px 12px rgba(44, 49, 85, .035); }
+.expert-lesson-list > div { border: 1px solid #e5e7ef !important; border-radius: 15px !important; box-shadow: 0 3px 12px rgba(44, 49, 85, .035) !important; }
+
+@media (max-width: 980px) {
+  .expert-sidebar { flex-basis: 206px; width: 206px; }
+  .expert-main { padding-left: 18px; padding-right: 18px; }
+  .expert-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 700px) {
+  .expert-sidebar { flex-basis: 68px; width: 68px; align-items: center; gap: 22px; padding: 18px 8px; }
+  .expert-brand { padding: 0; }
+  .expert-brand-mark { width: 42px; height: 42px; }
+  .expert-brand > span:last-child,
+  .expert-sidebar-label,
+  .expert-sidebar-nav a > span:last-child,
+  .expert-sidebar-nav button > span:last-child,
+  .expert-sidebar-account a > span:last-child,
+  .expert-sidebar-account button > span:last-child { display: none; }
+  .expert-sidebar-nav, .expert-sidebar-account { width: 100%; }
+  .expert-sidebar-nav a,
+  .expert-sidebar-nav button,
+  .expert-sidebar-account a,
+  .expert-sidebar-account button { justify-content: center; padding: 9px 4px; }
+  .expert-sidebar-nav a > span:first-child,
+  .expert-sidebar-nav button > span:first-child,
+  .expert-sidebar-account a > span:first-child,
+  .expert-sidebar-account button > span:first-child { width: auto; }
+  .expert-main { padding: 12px 10px 28px; }
+  .expert-topbar { align-items: flex-start !important; }
+  .expert-topbar > div:last-child { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .expert-welcome { padding: 22px 18px !important; }
+  .expert-list-heading { align-items: flex-start; flex-direction: column; }
+  .expert-stats-grid { grid-template-columns: 1fr !important; }
+}

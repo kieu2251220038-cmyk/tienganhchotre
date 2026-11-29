@@ -14,8 +14,6 @@ import MiniGame from './pages/kids/MiniGame';
 import SpeakingAI from './pages/kids/SpeakingAI';
 import Rewards from './pages/kids/Rewards';
 import Profile from './pages/kids/Profile';
-import Curriculum from './pages/kids/Curriculum';
-import PlacementTest from './pages/kids/PlacementTest';
 
 // Expert & Parent Pages
 import ExpertDashboard from './pages/expert/ExpertDashboard';
@@ -68,12 +66,6 @@ function App() {
 
           {/* U09: Tiến độ và phần thưởng */}
           <Route path="rewards" element={<Rewards />} />
-
-          {/* Bài Test Đánh Giá Trình Độ Đầu Vào Cho Bé */}
-          <Route path="placement-test" element={<PlacementTest />} />
-
-          {/* Lộ trình học */}
-          <Route path="curriculum" element={<Curriculum />} />
 
           {/* Góc phụ huynh quản lý con em */}
           <Route path="parent" element={<RequireRole allowedRoles={['PARENT']} redirectTo="/login"><ParentDashboard /></RequireRole>} />

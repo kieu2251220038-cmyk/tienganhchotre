@@ -75,8 +75,8 @@ export default function Curriculum() {
     { key: '4', label: '4 Tuổi (2 chặng màu & con vật)', icon: '🐥' },
     { key: '5', label: '5 Tuổi (Trái cây, đồ chơi & gia đình)', icon: '🐼' },
     { key: '6', label: '6 Tuổi (Số 1-5, cơ thể & đồ ăn)', icon: '🦊' },
-    { key: '7', label: '7 Tuổi (Số 1-10, giao thông & học tập)', icon: '🦁' },
-    { key: '8', label: '8 Tuổi (Ôn tập, đồ vật & xếp chữ)', icon: '🚀' },
+    { key: '7', label: '7 Tuổi (Số 6-10, giao thông & học tập)', icon: '🦁' },
+    { key: '8', label: '8 Tuổi (Đồ vật, nhà bếp, thiên nhiên & thời tiết)', icon: '🚀' },
   ];
 
   const typeBadges = [
@@ -128,7 +128,7 @@ export default function Curriculum() {
             </h1>
 
             <p style={{ fontSize: '16px', color: '#047857', fontWeight: 600, lineHeight: 1.6, marginBottom: '20px' }}>
-              Chương trình chuẩn hóa khoa học theo 6 độ tuổi: <strong>3 tuổi học chữ cái A-Z qua 3 chặng</strong>, <strong>4 tuổi học màu sắc & con vật qua 2 chặng</strong>, <strong>5 tuổi học trái cây, đồ chơi & gia đình</strong>, <strong>6 tuổi học số 1-5, cơ thể & đồ ăn</strong>, <strong>7 tuổi học số 1-10, giao thông & đồ dùng học tập</strong>, <strong>8 tuổi ôn tập, học đồ vật trong nhà & xếp chữ cái</strong>. Toàn bộ bài học được kiểm định bởi <strong>Chuyên gia giáo dục</strong>!
+              Chương trình chuẩn hóa khoa học theo 6 độ tuổi: <strong>3 tuổi học chữ cái A-Z qua 3 chặng</strong>, <strong>4 tuổi học màu sắc & con vật qua 2 chặng</strong>, <strong>5 tuổi học trái cây, đồ chơi & gia đình</strong>, <strong>6 tuổi học số 1-5, cơ thể & đồ ăn</strong>, <strong>7 tuổi học số 6-10, giao thông & đồ dùng học tập</strong>, <strong>8 tuổi học đồ vật trong nhà, đồ dùng nhà bếp, thiên nhiên & thời tiết</strong>. Toàn bộ bài học được kiểm định bởi <strong>Chuyên gia giáo dục</strong>!
             </p>
 
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>

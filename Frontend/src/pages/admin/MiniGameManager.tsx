@@ -52,8 +52,13 @@ const getStageLabel = (item: { age_group?: string; topic_sort_order?: number; so
     return `Chặng ${stageOrder}: ${stages[stageOrder - 1] || 'đọc và giao tiếp'}`;
   }
   if (String(item.age_group) === '8') {
-    const stages = ['Jobs - Nghề nghiệp', 'Nature - Thiên nhiên'];
-    return `Chặng ${stageOrder}: ${stages[stageOrder - 1] || 'đọc hiểu và mô tả'}`;
+    const stages = [
+      'Household Objects - Đồ vật trong nhà',
+      'Kitchen Items - Đồ dùng nhà bếp',
+      'Nature - Thiên nhiên',
+      'Weather - Thời tiết'
+    ];
+    return `Chặng ${stageOrder}: ${stages[stageOrder - 1] || 'luyện từ vựng qua trò chơi'}`;
   }
   return `Bậc ${item.age_group || '?'} tuổi`;
 };
