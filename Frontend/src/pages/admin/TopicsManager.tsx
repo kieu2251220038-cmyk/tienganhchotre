@@ -268,6 +268,15 @@ export default function TopicsManager() {
                     }}>
                       {t.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT'}
                     </span>
+                    <div style={{
+                      marginTop: '6px',
+                      color: t.approval_status === 'APPROVED' ? '#15803D' : t.approval_status === 'REJECTED' ? '#B91C1C' : '#B45309',
+                      fontSize: '11px',
+                      fontWeight: 800
+                    }}>
+                      {t.approval_status === 'APPROVED' ? '✓ Chuyên gia đã duyệt' : t.approval_status === 'REJECTED' ? '✍ Cần chỉnh sửa' : '⏳ Chờ chuyên gia duyệt'}
+                    </div>
+                    {t.review_notes && <div style={{ marginTop: '5px', color: '#64748B', fontSize: '11px', lineHeight: 1.35 }}>💬 {t.review_notes}</div>}
                   </td>
                   <td style={{ padding: '16px 20px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button

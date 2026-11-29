@@ -383,6 +383,31 @@ async function upsertLesson(connection, topicId, age, topicName, lessonIndex, mi
   return result.insertId;
 }
 
+async function ensureMiniGameLesson(connection, topicId, age, topicName, game) {
+  const [linkedRows] = await connection.query(
+    'SELECT id FROM lessons WHERE mini_game_id = ? LIMIT 1',
+    [game.id]
+  );
+  if (linkedRows.length > 0) return linkedRows[0].id;
+
+  const [sortRows] = await connection.query(
+    'SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_sort_order FROM lessons WHERE topic_id = ?',
+    [topicId]
+  );
+  const sortOrder = Number(sortRows[0].next_sort_order || 0);
+  const difficulty = Math.max(1, Math.min(5, Number(age) - 2));
+  const [result] = await connection.query(
+    `INSERT INTO lessons
+      (topic_id, mini_game_id, title, lesson_type, difficulty, sort_order,
+       status, approval_status, target_age, learning_outcomes, sample_materials_url)
+     VALUES (?, ?, ?, 'GAME', ?, ?, 'DRAFT', 'PENDING', ?, ?, ?)`,
+    [topicId, game.id, game.name, difficulty, sortOrder, Number(age),
+      `Bé ${age} tuổi luyện tập ${topicName}.`,
+      `curriculum/${slug(age)}-${slug(topicName)}-${sortOrder}`]
+  );
+  return result.insertId;
+}
+
 async function ensureQuizQuestion(connection, topicId, lessonId, topicName, words, age) {
   const isLetterQuiz = words.every((word) => /^[A-Z]$/i.test(word));
   const isNumberQuiz = String(age) === '4' && /number/i.test(topicName);
@@ -492,6 +517,12 @@ async function seed() {
             : null;
           const lessonId = await upsertLesson(connection, topicId, course.age, topic[0], lessonIndex, gameLessonId);
           if (lessonTypesForCourse[lessonIndex] === 'QUIZ') await ensureQuizQuestion(connection, topicId, lessonId, topic[0], topic[2], course.age);
+        }
+        // Every mini-game must have a reviewable GAME lesson. Older seeds only
+        // linked the first game for ages 6-8, leaving the remaining games hidden
+        // from children and impossible for experts to review.
+        for (const game of miniGames) {
+          await ensureMiniGameLesson(connection, topicId, course.age, topic[0], game);
         }
         if (course.age === '3' || course.age === '4' || course.age === '5' || course.age === '6' || course.age === '7' || course.age === '8') {
           await connection.query(

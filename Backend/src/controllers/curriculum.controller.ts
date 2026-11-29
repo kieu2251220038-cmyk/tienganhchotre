@@ -76,6 +76,7 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
                 `SELECT * FROM topics
                  WHERE course_id = ?
                    AND status = "PUBLISHED"
+                   AND approval_status = "APPROVED"
                    AND EXISTS (
                        SELECT 1 FROM lessons l_topic
                        WHERE l_topic.topic_id = topics.id
@@ -97,6 +98,7 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
                      LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
                      WHERE l.topic_id = ?
                        AND t.status = "PUBLISHED"
+                       AND t.approval_status = "APPROVED"
                        AND l.status = "PUBLISHED"
                        AND l.approval_status = "APPROVED"
                         AND l.lesson_type <> "VIDEO"
@@ -165,6 +167,7 @@ export const searchMaterials = async (req: Request, res: Response): Promise<void
             WHERE l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
               AND t.status = 'PUBLISHED'
+              AND t.approval_status = 'APPROVED'
               AND l.lesson_type <> 'VIDEO'
               AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))
               AND (l.lesson_type <> 'QUIZ' OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))
@@ -235,6 +238,7 @@ export const getLessonPedagogyDetail = async (req: Request, res: Response): Prom
             LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
             WHERE l.id = ?
               AND t.status = 'PUBLISHED'
+              AND t.approval_status = 'APPROVED'
               AND l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
               AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))

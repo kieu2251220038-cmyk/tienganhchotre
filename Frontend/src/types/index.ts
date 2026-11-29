@@ -65,6 +65,24 @@ export interface Lesson {
   vocab_preview?: { word: string; meaning_vi: string; phonetic: string }[];
 }
 
+export interface ExpertTopic {
+  id: number;
+  course_id: number;
+  name: string;
+  description?: string | null;
+  sort_order: number;
+  status: 'DRAFT' | 'PUBLISHED';
+  approval_status?: ApprovalStatus;
+  review_notes?: string | null;
+  reviewed_by?: number | null;
+  reviewed_at?: string | null;
+  reviewer_name?: string;
+  course_title?: string;
+  age_group?: string;
+  lesson_count?: number;
+  approved_lesson_count?: number;
+}
+
 export interface CurriculumStage {
   course_id: number;
   title: string;

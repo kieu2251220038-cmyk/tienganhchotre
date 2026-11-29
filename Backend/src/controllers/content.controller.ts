@@ -14,6 +14,7 @@ export const getTopicsByCourse = async (req: Request, res: Response): Promise<vo
     try {
         let sql = `SELECT * FROM topics
                    WHERE status = "PUBLISHED"
+                     AND approval_status = "APPROVED"
                      AND EXISTS (
                          SELECT 1 FROM lessons l_topic
                          WHERE l_topic.topic_id = topics.id
@@ -26,6 +27,7 @@ export const getTopicsByCourse = async (req: Request, res: Response): Promise<vo
             sql = `SELECT * FROM topics
                    WHERE course_id = ?
                      AND status = "PUBLISHED"
+                     AND approval_status = "APPROVED"
                      AND EXISTS (
                          SELECT 1 FROM lessons l_topic
                          WHERE l_topic.topic_id = topics.id
@@ -56,6 +58,7 @@ export const getLessonsByTopic = async (req: Request, res: Response): Promise<vo
              LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
              WHERE l.topic_id = ?
                AND t.status = "PUBLISHED"
+               AND t.approval_status = "APPROVED"
                AND l.status = "PUBLISHED"
                AND l.approval_status = "APPROVED"
                AND l.lesson_type <> "VIDEO"
@@ -84,6 +87,7 @@ export const getVocabulariesByTopic = async (req: Request, res: Response): Promi
                    SELECT 1 FROM topics t
                    WHERE t.id = v.topic_id
                      AND t.status = "PUBLISHED"
+                     AND t.approval_status = "APPROVED"
                      AND EXISTS (
                          SELECT 1 FROM lessons l_topic
                          WHERE l_topic.topic_id = t.id
@@ -119,6 +123,7 @@ export const getFlashcardsByTopic = async (req: Request, res: Response): Promise
                    SELECT 1 FROM topics t
                    WHERE t.id = v.topic_id
                      AND t.status = "PUBLISHED"
+                     AND t.approval_status = "APPROVED"
                      AND EXISTS (
                          SELECT 1 FROM lessons l_topic
                          WHERE l_topic.topic_id = t.id
@@ -171,6 +176,7 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
              LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
              WHERE l.id = ?
                AND t.status = "PUBLISHED"
+               AND t.approval_status = "APPROVED"
                AND l.status = "PUBLISHED"
                AND l.approval_status = "APPROVED"
                AND (l.lesson_type <> "GAME" OR (mg.id IS NOT NULL AND mg.is_active = 1))

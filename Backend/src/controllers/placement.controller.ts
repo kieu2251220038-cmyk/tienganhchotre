@@ -96,6 +96,7 @@ export const getPlacementQuestions = async (req: Request, res: Response): Promis
             LEFT JOIN media_assets vocabulary_media ON vocabulary_media.id = v.image_id
             WHERE c.status = 'PUBLISHED'
               AND t.status = 'PUBLISHED'
+              AND t.approval_status = 'APPROVED'
               AND l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
               AND l.lesson_type = 'QUIZ'

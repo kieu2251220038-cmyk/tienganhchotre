@@ -324,6 +324,179 @@ export const deleteAdminUser = async (req: Request, res: Response): Promise<void
     }
 };
 
+// 2b. Quản lý Ranking & phần thưởng của User
+export const getAdminRewardsRanking = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+        const age = typeof req.query.age === 'string' ? req.query.age : 'ALL';
+        const sort = typeof req.query.sort === 'string' ? req.query.sort : 'stars';
+        const sortColumns: Record<string, string> = {
+            stars: 'total_stars',
+            coins: 'total_coins',
+            streak: 'current_streak',
+            lessons: 'completed_lessons',
+            badges: 'badge_count',
+            newest: 'u.created_at'
+        };
+        const sortColumn = sortColumns[sort] || sortColumns.stars;
+        const conditions = ["u.role = 'USER'"];
+        const params: Array<string | number> = [];
+
+        if (search) {
+            conditions.push('(u.username LIKE ? OR u.display_name LIKE ? OR u.email LIKE ?)');
+            const searchPattern = `%${search}%`;
+            params.push(searchPattern, searchPattern, searchPattern);
+        }
+        if (age !== 'ALL') {
+            conditions.push('u.age_group = ?');
+            params.push(age);
+        }
+
+        const whereClause = conditions.join(' AND ');
+        const [rows]: any = await pool.query(
+            `SELECT
+                u.id, u.username, u.email, u.display_name, u.age_group, u.created_at,
+                COALESCE(r.total_stars, 0) AS total_stars,
+                COALESCE(r.total_coins, 0) AS total_coins,
+                COALESCE(r.current_streak, 0) AS current_streak,
+                COUNT(DISTINCT ub.id) AS badge_count,
+                COUNT(DISTINCT CASE WHEN up.status = 'COMPLETED' THEN up.id END) AS completed_lessons
+             FROM users u
+             LEFT JOIN user_rewards r ON r.user_id = u.id
+             LEFT JOIN user_badges ub ON ub.user_id = u.id
+             LEFT JOIN user_progress up ON up.user_id = u.id
+             WHERE ${whereClause}
+             GROUP BY u.id, u.username, u.email, u.display_name, u.age_group, u.created_at,
+                      r.total_stars, r.total_coins, r.current_streak
+             ORDER BY ${sortColumn} DESC, total_stars DESC, u.id ASC`,
+            params
+        );
+
+        const rankedUsers = rows.map((row: any, index: number) => ({
+            ...row,
+            rank: index + 1,
+            total_stars: Number(row.total_stars) || 0,
+            total_coins: Number(row.total_coins) || 0,
+            current_streak: Number(row.current_streak) || 0,
+            badge_count: Number(row.badge_count) || 0,
+            completed_lessons: Number(row.completed_lessons) || 0
+        }));
+
+        const [summaryRows]: any = await pool.query(
+            `SELECT
+                COUNT(DISTINCT u.id) AS total_users,
+                COALESCE(SUM(r.total_stars), 0) AS total_stars,
+                COALESCE(SUM(r.total_coins), 0) AS total_coins
+             FROM users u
+             LEFT JOIN user_rewards r ON r.user_id = u.id
+             WHERE ${whereClause}`,
+            params
+        );
+        const [badgeSummaryRows]: any = await pool.query(
+            `SELECT COUNT(*) AS total_badges
+             FROM user_badges ub
+             JOIN users u ON u.id = ub.user_id
+             WHERE ${whereClause}`,
+            params
+        );
+
+        res.status(200).json({
+            users: rankedUsers,
+            summary: {
+                total_users: Number(summaryRows[0]?.total_users) || 0,
+                total_stars: Number(summaryRows[0]?.total_stars) || 0,
+                total_coins: Number(summaryRows[0]?.total_coins) || 0,
+                total_badges: Number(badgeSummaryRows[0]?.total_badges) || 0
+            }
+        });
+    } catch (error) {
+        console.error('Lỗi lấy ranking và phần thưởng User:', error);
+        res.status(500).json({ message: 'Lỗi hệ thống khi tải ranking và phần thưởng' });
+    }
+};
+
+export const updateAdminUserRewards = async (req: Request, res: Response): Promise<void> => {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+        res.status(400).json({ message: 'ID người dùng không hợp lệ.' });
+        return;
+    }
+
+    const requestedValues = ['total_stars', 'total_coins', 'current_streak'] as const;
+    const hasRewardValue = requestedValues.some((field) => Object.prototype.hasOwnProperty.call(req.body, field));
+    if (!hasRewardValue) {
+        res.status(400).json({ message: 'Cần có ít nhất một giá trị phần thưởng để cập nhật.' });
+        return;
+    }
+
+    try {
+        const [users]: any = await pool.query(
+            "SELECT id FROM users WHERE id = ? AND role = 'USER'",
+            [userId]
+        );
+        if (users.length === 0) {
+            res.status(404).json({ message: 'Không tìm thấy User cần cập nhật phần thưởng.' });
+            return;
+        }
+
+        const [currentRows]: any = await pool.query(
+            'SELECT id, total_stars, total_coins, current_streak FROM user_rewards WHERE user_id = ? ORDER BY id ASC LIMIT 1',
+            [userId]
+        );
+        const current = currentRows[0] || { total_stars: 0, total_coins: 0, current_streak: 0 };
+        let values: { total_stars: number; total_coins: number; current_streak: number };
+        try {
+            values = {
+                total_stars: currentValues(req.body.total_stars, current.total_stars),
+                total_coins: currentValues(req.body.total_coins, current.total_coins),
+                current_streak: currentValues(req.body.current_streak, current.current_streak)
+            };
+        } catch (validationError) {
+            res.status(400).json({ message: (validationError as Error).message });
+            return;
+        }
+
+        if (currentRows.length > 0) {
+            await pool.query(
+                `UPDATE user_rewards
+                 SET total_stars = ?, total_coins = ?, current_streak = ?
+                 WHERE id = ?`,
+                [values.total_stars, values.total_coins, values.current_streak, currentRows[0].id]
+            );
+        } else {
+            await pool.query(
+                `INSERT INTO user_rewards (user_id, total_stars, total_coins, current_streak)
+                 VALUES (?, ?, ?, ?)`,
+                [userId, values.total_stars, values.total_coins, values.current_streak]
+            );
+        }
+
+        const [updatedRows]: any = await pool.query(
+            `SELECT u.id, u.username, u.display_name, u.age_group,
+                    r.total_stars, r.total_coins, r.current_streak
+             FROM users u
+             JOIN user_rewards r ON r.user_id = u.id
+             WHERE u.id = ?
+             ORDER BY r.id ASC
+             LIMIT 1`,
+            [userId]
+        );
+        res.status(200).json({ message: 'Đã cập nhật phần thưởng User.', user: updatedRows[0] });
+    } catch (error) {
+        console.error('Lỗi cập nhật phần thưởng User:', error);
+        res.status(500).json({ message: 'Lỗi hệ thống khi cập nhật phần thưởng' });
+    }
+};
+
+function currentValues(value: unknown, fallback: unknown): number {
+    if (value === undefined || value === null || value === '') return Math.max(0, Number(fallback) || 0);
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 1000000000) {
+        throw new Error('Giá trị phần thưởng phải là số nguyên không âm hợp lệ.');
+    }
+    return parsed;
+}
+
 // 3. Quản lý Bài học (A03)
 export const getAdminLessons = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -743,13 +916,16 @@ export const createAdminTopic = async (req: Request, res: Response): Promise<voi
     const { course_id = 1, name, description = '', sort_order = 1 } = req.body;
     try {
         const [result]: any = await pool.query(
-            'INSERT INTO topics (course_id, name, description, sort_order, status) VALUES (?, ?, ?, ?, ?)',
-            [course_id, name, description, sort_order, 'DRAFT']
+            `INSERT INTO topics
+                (course_id, name, description, sort_order, status, approval_status)
+             VALUES (?, ?, ?, ?, 'DRAFT', 'PENDING')`,
+            [course_id, name, description, sort_order]
         );
         res.status(201).json({
             message: 'Tạo chủ đề thành công và đã lưu dạng bản nháp để chờ chuyên gia duyệt!',
             id: result.insertId,
-            status: 'DRAFT'
+            status: 'DRAFT',
+            approval_status: 'PENDING'
         });
     } catch (error) {
         console.error('Lỗi tạo chủ đề:', error);
@@ -762,7 +938,11 @@ export const updateAdminTopic = async (req: Request, res: Response): Promise<voi
     const { course_id, name, description, sort_order } = req.body;
     try {
         await pool.query(
-            'UPDATE topics SET course_id = ?, name = ?, description = ?, sort_order = ?, status = "DRAFT" WHERE id = ?',
+            `UPDATE topics
+             SET course_id = ?, name = ?, description = ?, sort_order = ?,
+                 status = 'DRAFT', approval_status = 'PENDING',
+                 reviewed_by = NULL, reviewed_at = NULL, review_notes = NULL
+             WHERE id = ?`,
             [course_id, name, description, sort_order, id]
         );
         await pool.query(
@@ -774,7 +954,8 @@ export const updateAdminTopic = async (req: Request, res: Response): Promise<voi
         );
         res.status(200).json({
             message: 'Cập nhật chủ đề thành công và đã chuyển về bản nháp để chuyên gia duyệt lại!',
-            status: 'DRAFT'
+            status: 'DRAFT',
+            approval_status: 'PENDING'
         });
     } catch (error) {
         console.error('Lỗi cập nhật chủ đề:', error);

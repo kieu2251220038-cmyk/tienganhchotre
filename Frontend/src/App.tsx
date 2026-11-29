@@ -33,6 +33,7 @@ import Lessons from './pages/admin/Lessons';
 import Vocabularies from './pages/admin/Vocabularies';
 import QuizManager from './pages/admin/QuizManager';
 import MiniGameManager from './pages/admin/MiniGameManager';
+import RewardsRanking from './pages/admin/RewardsRanking';
 import Analytics from './pages/admin/Analytics';
 import Courses from './pages/admin/Courses';
 import CreateCourse from './pages/admin/CreateCourse';
@@ -123,6 +124,9 @@ function App() {
 
           {/* A06: Quản lý Mini Game */}
           <Route path="games" element={<MiniGameManager />} />
+
+          {/* A07: Ranking & phần thưởng User */}
+          <Route path="rewards-ranking" element={<RewardsRanking />} />
 
           {/* A09: Báo cáo & Thống kê hệ thống */}
           <Route path="analytics" element={<Analytics />} />

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authService } from '../../services/authService';
 import { expertService } from '../../services/expertService';
-import type { Lesson, LessonReviewDetail, ExpertStats, ApprovalStatus, User } from '../../types';
+import type { Lesson, LessonReviewDetail, ExpertStats, ApprovalStatus, User, ExpertTopic } from '../../types';
 import { sounds } from '../../utils/soundEffects';
 import RoleProfileModal from '../../components/common/RoleProfileModal';
 
@@ -13,6 +13,7 @@ export default function ExpertDashboard() {
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterAge, setFilterAge] = useState<string>('ALL');
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [topics, setTopics] = useState<ExpertTopic[]>([]);
   const [stats, setStats] = useState<ExpertStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [lessonDetail, setLessonDetail] = useState<LessonReviewDetail | null>(null);
@@ -21,6 +22,7 @@ export default function ExpertDashboard() {
 
   // Modal phản biện / góp ý
   const [rejectModalLesson, setRejectModalLesson] = useState<Lesson | null>(null);
+  const [rejectModalTopic, setRejectModalTopic] = useState<ExpertTopic | null>(null);
   const [reviewNote, setReviewNote] = useState<string>('');
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -40,6 +42,12 @@ export default function ExpertDashboard() {
       .finally(() => setLoading(false));
   };
 
+  const fetchTopics = () => {
+    expertService.getTopicsForReview({ status: filterStatus, age: filterAge })
+      .then(setTopics)
+      .catch(console.error);
+  };
+
   useEffect(() => {
     const initExpert = async () => {
       try {
@@ -54,6 +62,7 @@ export default function ExpertDashboard() {
       }
       fetchStats();
       fetchLessons();
+      fetchTopics();
     };
     initExpert();
   }, [filterStatus, filterAge, navigate]);
@@ -100,27 +109,62 @@ export default function ExpertDashboard() {
     }
   };
 
+  const handleApproveTopic = async (topic: ExpertTopic) => {
+    sounds.playCorrect();
+    try {
+      await expertService.reviewTopic(topic.id, {
+        approval_status: 'APPROVED',
+        review_notes: 'Chủ đề đạt chuẩn cấu trúc, nội dung và phù hợp độ tuổi.'
+      });
+      showToast(`✓ Đã phê duyệt chủ đề "${topic.name}"!`);
+      fetchTopics();
+      fetchStats();
+    } catch (err) {
+      console.error('Lỗi khi duyệt chủ đề:', err);
+      showToast('❌ Lỗi lưu trạng thái duyệt chủ đề');
+    }
+  };
+
   // Mở modal từ chối / góp ý (Reject / Needs revision)
   const handleOpenRejectModal = (lesson: Lesson) => {
     sounds.playClick();
+    setRejectModalTopic(null);
     setRejectModalLesson(lesson);
     setReviewNote(lesson.review_notes || '');
   };
 
+  const handleOpenTopicRejectModal = (topic: ExpertTopic) => {
+    sounds.playClick();
+    setRejectModalLesson(null);
+    setRejectModalTopic(topic);
+    setReviewNote(topic.review_notes || '');
+  };
+
   const handleSubmitReject = async () => {
-    if (!rejectModalLesson) return;
+    if (!rejectModalLesson && !rejectModalTopic) return;
     setSubmittingReview(true);
     try {
-      await expertService.reviewLesson(rejectModalLesson.id, {
-        approval_status: 'REJECTED',
-        review_notes: reviewNote || 'Cần điều chỉnh lại hình ảnh và giảm độ khó câu hỏi cho phù hợp lứa tuổi.'
-      });
+      if (rejectModalLesson) {
+        await expertService.reviewLesson(rejectModalLesson.id, {
+          approval_status: 'REJECTED',
+          review_notes: reviewNote || 'Cần điều chỉnh lại hình ảnh và giảm độ khó câu hỏi cho phù hợp lứa tuổi.'
+        });
+      } else if (rejectModalTopic) {
+        await expertService.reviewTopic(rejectModalTopic.id, {
+          approval_status: 'REJECTED',
+          review_notes: reviewNote || 'Cần điều chỉnh lại tên, mô tả hoặc cấu trúc chủ đề cho phù hợp lứa tuổi.'
+        });
+      }
       sounds.playClick();
-      showToast(`Đã gửi phản biện sư phạm cho bài "${rejectModalLesson.title}"!`);
+      showToast(rejectModalLesson
+        ? `Đã gửi phản biện sư phạm cho bài "${rejectModalLesson.title}"!`
+        : `Đã gửi phản biện sư phạm cho chủ đề "${rejectModalTopic?.name}"!`);
       setRejectModalLesson(null);
+      setRejectModalTopic(null);
       setLessonDetail(null);
       setReviewNote('');
       fetchLessons();
+      fetchTopics();
       fetchStats();
     } catch (err) {
       console.error('Lỗi khi gửi phản biện:', err);
@@ -709,11 +753,54 @@ export default function ExpertDashboard() {
               })}
             </div>
           )}
+
+          <div style={{ marginTop: '8px' }}>
+            <div className="expert-list-heading">
+              <div>
+                <span className="expert-section-kicker">KIỂM DUYỆT ĐỘC LẬP</span>
+                <h2>Danh sách chủ đề</h2>
+                <p>Chủ đề chỉ được phát hành khi chuyên gia duyệt chủ đề và bài học liên quan.</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+              {topics.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '24px', color: '#64748B', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '2px solid #E2E8F0' }}>
+                  Không có chủ đề trong bộ lọc hiện tại.
+                </div>
+              ) : topics.map((topic) => {
+                const topicStatus = topic.approval_status || 'PENDING';
+                const topicBadge: Record<ApprovalStatus, { label: string; bg: string; color: string; border: string }> = {
+                  APPROVED: { label: '✓ ĐÃ DUYỆT', bg: '#DCFCE7', color: '#166534', border: '#86EFAC' },
+                  PENDING: { label: '⏳ CHỜ DUYỆT', bg: '#FEF3C7', color: '#92400E', border: '#FCD34D' },
+                  REJECTED: { label: '✍️ CẦN SỬA', bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5' },
+                };
+                const badge = topicBadge[topicStatus];
+                return (
+                  <div key={topic.id} style={{ backgroundColor: '#FFFFFF', borderRadius: '18px', padding: '18px 20px', border: '2px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+                    <div style={{ flex: '1 1 480px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                        <span style={{ backgroundColor: badge.bg, color: badge.color, border: `1.5px solid ${badge.border}`, padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800 }}>{badge.label}</span>
+                        <span style={{ backgroundColor: '#ECFDF5', color: '#047857', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>Trẻ {topic.age_group || '3–8'} tuổi</span>
+                      </div>
+                      <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 800, color: '#1E293B', margin: '0 0 4px' }}>{topic.name}</h3>
+                      <div style={{ fontSize: '13px', color: '#64748B' }}>Khóa học: <strong>{topic.course_title}</strong> · {topic.lesson_count || 0} bài học · {topic.approved_lesson_count || 0} bài đã duyệt</div>
+                      {topic.description && <div style={{ fontSize: '13px', color: '#475569', marginTop: '6px' }}>{topic.description}</div>}
+                      {topic.review_notes && <div style={{ marginTop: '7px', color: '#B91C1C', fontSize: '12px', fontWeight: 600 }}>💬 Phản biện: “{topic.review_notes}”</div>}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      {topicStatus !== 'APPROVED' && <button type="button" onClick={() => handleApproveTopic(topic)} style={{ backgroundColor: '#10B981', color: '#FFFFFF', border: 'none', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer', boxShadow: '0 3px 0 #059669' }}>✓ Phê duyệt</button>}
+                      <button type="button" onClick={() => handleOpenTopicRejectModal(topic)} style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer' }}>✍️ Góp ý / Trả về</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
       {/* ================= MODAL GÓP Ý / TRẢ VỀ CHỈNH SỬA ================= */}
-      {rejectModalLesson && (
+      {(rejectModalLesson || rejectModalTopic) && (
         <div style={{
           position: 'fixed',
           top: 0,
@@ -752,11 +839,11 @@ export default function ExpertDashboard() {
                   ✍️ PHẢN HỒI KIỂM ĐỊNH SƯ PHẠM
                 </span>
                 <h3 style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '20px', fontWeight: 800, color: '#1E293B', marginTop: '6px' }}>
-                  Góp Ý Bài Học: {rejectModalLesson.title}
+                  Góp Ý {rejectModalLesson ? 'Bài Học' : 'Chủ Đề'}: {rejectModalLesson?.title || rejectModalTopic?.name}
                 </h3>
               </div>
               <button
-                onClick={() => setRejectModalLesson(null)}
+                onClick={() => { setRejectModalLesson(null); setRejectModalTopic(null); }}
                 style={{ border: 'none', background: 'none', fontSize: '24px', cursor: 'pointer', color: '#94A3B8' }}
               >
                 ✕
@@ -764,7 +851,7 @@ export default function ExpertDashboard() {
             </div>
 
             <p style={{ fontSize: '14px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
-              Ghi chú phản biện sư phạm của chuyên gia sẽ được lưu trực tiếp vào cơ sở dữ liệu để đội ngũ biên soạn nội dung hoàn thiện lại bài học.
+                Ghi chú phản biện sư phạm của chuyên gia sẽ được lưu trực tiếp vào cơ sở dữ liệu để đội ngũ biên soạn nội dung hoàn thiện lại nội dung.
             </p>
 
             <div>
@@ -811,7 +898,7 @@ export default function ExpertDashboard() {
               </button>
 
               <button
-                onClick={() => setRejectModalLesson(null)}
+                onClick={() => { setRejectModalLesson(null); setRejectModalTopic(null); }}
                 style={{
                   padding: '12px 20px',
                   borderRadius: '14px',

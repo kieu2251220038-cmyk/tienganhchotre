@@ -58,10 +58,39 @@ export interface AdminTopic {
   description: string;
   sort_order: number;
   status: 'DRAFT' | 'PUBLISHED';
+  approval_status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  review_notes?: string | null;
+  reviewer_name?: string | null;
+  reviewed_at?: string | null;
   course_title?: string;
   age_group?: string;
   lesson_count?: number;
   vocab_count?: number;
+}
+
+export interface AdminRewardRankingRow {
+  id: number;
+  username: string;
+  email?: string | null;
+  display_name: string;
+  age_group?: string | null;
+  created_at: string;
+  rank: number;
+  total_stars: number;
+  total_coins: number;
+  current_streak: number;
+  badge_count: number;
+  completed_lessons: number;
+}
+
+export interface AdminRewardsRankingResponse {
+  users: AdminRewardRankingRow[];
+  summary: {
+    total_users: number;
+    total_stars: number;
+    total_coins: number;
+    total_badges: number;
+  };
 }
 
 export interface AdminVocabulary {
@@ -198,6 +227,15 @@ export const adminService = {
 
   async deleteTopic(id: number): Promise<void> {
     await API.delete(`/admin/topics/${id}`);
+  },
+
+  async getRewardsRanking(params?: { search?: string; age?: string; sort?: string }): Promise<AdminRewardsRankingResponse> {
+    const res = await API.get<AdminRewardsRankingResponse>('/admin/rewards-ranking', { params });
+    return res.data;
+  },
+
+  async updateUserRewards(id: number, data: { total_stars: number; total_coins: number; current_streak: number }): Promise<void> {
+    await API.put(`/admin/rewards-ranking/${id}`, data);
   },
 
   async getAnalytics(): Promise<any> {

@@ -71,6 +71,7 @@ export const getActiveMiniGames = async (req: Request, res: Response): Promise<v
     const conditions = [
         'mg.is_active = 1',
         't.status = "PUBLISHED"',
+        't.approval_status = "APPROVED"',
         `EXISTS (
             SELECT 1 FROM lessons l_approval
             WHERE l_approval.mini_game_id = mg.id
@@ -111,6 +112,7 @@ export const getMiniGameBilingualContent = async (req: Request, res: Response): 
              WHERE mg.id = ?
                AND mg.is_active = 1
                AND t.status = "PUBLISHED"
+               AND t.approval_status = "APPROVED"
                AND EXISTS (
                    SELECT 1 FROM lessons l_approval
                    WHERE l_approval.mini_game_id = mg.id

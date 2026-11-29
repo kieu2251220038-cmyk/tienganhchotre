@@ -1,5 +1,5 @@
 import API from './api';
-import type { Lesson, LessonReviewDetail, ExpertStats, CurriculumStandard, ApprovalStatus } from '../types';
+import type { Lesson, LessonReviewDetail, ExpertStats, CurriculumStandard, ApprovalStatus, ExpertTopic } from '../types';
 
 export interface ReviewLessonPayload {
   approval_status: ApprovalStatus;
@@ -10,6 +10,16 @@ export const expertService = {
   // Lấy danh sách bài học cần duyệt / lịch sử duyệt
   getLessonsForReview: async (params?: { status?: string; age?: string; type?: string }): Promise<Lesson[]> => {
     const res = await API.get<Lesson[]>('/expert/lessons', { params });
+    return res.data;
+  },
+
+  getTopicsForReview: async (params?: { status?: string; age?: string }): Promise<ExpertTopic[]> => {
+    const res = await API.get<ExpertTopic[]>('/expert/topics', { params });
+    return res.data;
+  },
+
+  reviewTopic: async (topicId: number, payload: ReviewLessonPayload): Promise<{ message: string; topic: ExpertTopic }> => {
+    const res = await API.put<{ message: string; topic: ExpertTopic }>(`/expert/topics/${topicId}/review`, payload);
     return res.data;
   },
 

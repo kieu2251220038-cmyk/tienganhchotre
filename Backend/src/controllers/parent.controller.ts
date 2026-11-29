@@ -253,7 +253,8 @@ export const getChildOverview = async (req: Request, res: Response): Promise<voi
                 SELECT COUNT(l.id) as count
                 FROM lessons l
                 JOIN topics t ON l.topic_id = t.id
-                WHERE t.course_id = ? AND l.status = "PUBLISHED"
+                WHERE t.course_id = ? AND t.approval_status = 'APPROVED'
+                  AND l.status = "PUBLISHED" AND l.approval_status = 'APPROVED'
             `, [c.id]);
 
             const [completedInCourse]: any = await pool.query(`
@@ -261,7 +262,9 @@ export const getChildOverview = async (req: Request, res: Response): Promise<voi
                 FROM user_progress p
                 JOIN lessons l ON p.lesson_id = l.id
                 JOIN topics t ON l.topic_id = t.id
-                WHERE t.course_id = ? AND p.user_id = ? AND p.status = "COMPLETED"
+                WHERE t.course_id = ? AND t.approval_status = 'APPROVED'
+                  AND l.status = "PUBLISHED" AND l.approval_status = 'APPROVED'
+                  AND p.user_id = ? AND p.status = "COMPLETED"
             `, [c.id, childId]);
 
             const total = totalInCourse[0]?.count || 0;
@@ -363,11 +366,12 @@ export const getChildVocabularyProgress = async (req: Request, res: Response): P
                 COUNT(DISTINCT CASE WHEN uv.status = 'LEARNED' THEN v.id END) AS learned_words,
                 MAX(uv.last_reviewed_at) AS last_learned_at
             FROM courses c
-            INNER JOIN topics t ON t.course_id = c.id AND t.status = 'PUBLISHED'
+            INNER JOIN topics t ON t.course_id = c.id AND t.status = 'PUBLISHED' AND t.approval_status = 'APPROVED'
             INNER JOIN vocabularies v ON v.topic_id = t.id
             LEFT JOIN user_vocabulary_progress uv
                 ON uv.vocabulary_id = v.id AND uv.user_id = ?
             WHERE c.status = 'PUBLISHED'
+              AND t.approval_status = 'APPROVED'
               AND CAST(c.age_group AS UNSIGNED) <= ?
             GROUP BY c.id, c.age_group, t.id, t.name, t.sort_order
             ORDER BY CAST(c.age_group AS UNSIGNED), t.sort_order, t.id

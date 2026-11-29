@@ -16,7 +16,7 @@ export const getLessonsForReview = async (req: Request, res: Response): Promise<
         let sql = `
             SELECT 
                 l.id, l.title, l.lesson_type, l.difficulty, l.sort_order,
-                l.status as publish_status, l.approval_status, 
+                l.status, l.approval_status,
                 l.target_age, l.learning_outcomes, l.sample_materials_url,
                 l.review_notes, l.reviewed_at, l.reviewed_by,
                 t.id as topic_id, t.name as topic_name,
@@ -124,22 +124,6 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
             [approval_status, publishStatus, review_notes || null, reviewerId, id]
         );
 
-        // Một chủ đề chỉ được phát hành khi có ít nhất một bài học thuộc chủ đề
-        // đã được chuyên gia duyệt. Nếu bài duyệt cuối cùng bị trả về, chủ đề
-        // cũng quay lại bản nháp để không xuất hiện ở giao diện của bé.
-        const [approvedLessons]: any = await pool.query(
-            `SELECT COUNT(*) AS approved_count
-             FROM lessons
-             WHERE topic_id = ?
-               AND status = 'PUBLISHED'
-               AND approval_status = 'APPROVED'`,
-            [lessonRows[0].topic_id]
-        );
-        await pool.query(
-            'UPDATE topics SET status = ? WHERE id = ?',
-            [Number(approvedLessons[0]?.approved_count || 0) > 0 ? 'PUBLISHED' : 'DRAFT', lessonRows[0].topic_id]
-        );
-
         // Lấy lại thông tin bài học vừa cập nhật
         const [updated]: any = await pool.query(`
             SELECT l.*, u.display_name as reviewer_name 
@@ -241,6 +225,111 @@ export const getLessonReviewDetail = async (req: Request, res: Response): Promis
     } catch (error) {
         console.error('Lỗi khi lấy chi tiết bài học cho chuyên gia:', error);
         res.status(500).json({ message: 'Lỗi hệ thống khi tải nội dung bài học.' });
+    }
+};
+
+// Danh sách chủ đề chờ duyệt độc lập với trạng thái từng bài học.
+export const getTopicsForReview = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { status, age } = req.query;
+        let sql = `
+            SELECT
+                t.id, t.course_id, t.name, t.description, t.sort_order,
+                t.status, t.approval_status, t.review_notes, t.reviewed_by, t.reviewed_at,
+                c.title AS course_title, c.age_group,
+                u_rev.display_name AS reviewer_name,
+                (SELECT COUNT(*) FROM lessons l_topic WHERE l_topic.topic_id = t.id) AS lesson_count,
+                (SELECT COUNT(*) FROM lessons l_approved
+                 WHERE l_approved.topic_id = t.id
+                   AND l_approved.status = 'PUBLISHED'
+                   AND l_approved.approval_status = 'APPROVED') AS approved_lesson_count
+            FROM topics t
+            JOIN courses c ON t.course_id = c.id
+            LEFT JOIN users u_rev ON t.reviewed_by = u_rev.id
+            WHERE 1 = 1
+        `;
+        const params: any[] = [];
+
+        if (status && status !== 'ALL') {
+            sql += ' AND t.approval_status = ?';
+            params.push(status);
+        }
+        if (age && age !== 'ALL') {
+            sql += ' AND c.age_group = ?';
+            params.push(age);
+        }
+
+        sql += `
+            ORDER BY CASE t.approval_status WHEN 'PENDING' THEN 1 WHEN 'REJECTED' THEN 2 ELSE 3 END,
+                     c.age_group, t.sort_order, t.id DESC
+        `;
+
+        const [topics]: any = await pool.query(sql, params);
+        res.status(200).json(topics);
+    } catch (error) {
+        console.error('Lỗi khi lấy danh sách chủ đề duyệt:', error);
+        res.status(500).json({ message: 'Lỗi hệ thống khi tải danh sách chủ đề kiểm duyệt' });
+    }
+};
+
+// Duyệt hoặc trả về chủ đề độc lập; không tự động thay đổi trạng thái bài học.
+export const reviewTopic = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const { approval_status, review_notes } = req.body;
+        const reviewerId = req.user?.id;
+
+        if (!reviewerId) {
+            res.status(401).json({ message: 'Không xác định được chuyên gia đang đăng nhập.' });
+            return;
+        }
+        if (!['APPROVED', 'REJECTED'].includes(approval_status)) {
+            res.status(400).json({ message: 'Trạng thái kiểm duyệt chủ đề không hợp lệ!' });
+            return;
+        }
+
+        const [reviewerRows]: any = await pool.query(
+            'SELECT id FROM users WHERE id = ? AND role IN ("EXPERT", "ADMIN")',
+            [reviewerId]
+        );
+        if (reviewerRows.length === 0) {
+            res.status(403).json({ message: 'Chỉ tài khoản Chuyên Gia mới được phép duyệt chủ đề.' });
+            return;
+        }
+
+        const [topicRows]: any = await pool.query(
+            'SELECT id FROM topics WHERE id = ?',
+            [id]
+        );
+        if (topicRows.length === 0) {
+            res.status(404).json({ message: 'Không tìm thấy chủ đề cần kiểm duyệt.' });
+            return;
+        }
+
+        const publishStatus = approval_status === 'APPROVED' ? 'PUBLISHED' : 'DRAFT';
+        await pool.query(
+            `UPDATE topics
+             SET approval_status = ?, status = ?, review_notes = ?, reviewed_by = ?, reviewed_at = NOW()
+             WHERE id = ?`,
+            [approval_status, publishStatus, review_notes || null, reviewerId, id]
+        );
+
+        const [updated]: any = await pool.query(`
+            SELECT t.*, u.display_name AS reviewer_name
+            FROM topics t
+            LEFT JOIN users u ON t.reviewed_by = u.id
+            WHERE t.id = ?
+        `, [id]);
+
+        res.status(200).json({
+            message: approval_status === 'APPROVED'
+                ? 'Phê duyệt chủ đề thành công!'
+                : 'Đã gửi phản biện yêu cầu hoàn thiện chủ đề!',
+            topic: updated[0]
+        });
+    } catch (error) {
+        console.error('Lỗi khi duyệt chủ đề:', error);
+        res.status(500).json({ message: 'Lỗi khi lưu kết quả kiểm duyệt chủ đề' });
     }
 };
 

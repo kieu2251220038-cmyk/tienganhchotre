@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "migrate:topic-approval": "node scripts/migrate_topic_approval.js",
+    "migrate:mini-game-lessons": "node scripts/migrate_mini_game_lessons.js",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "migrate:auth-email": "node scripts/migrate_auth_email_otp.js",

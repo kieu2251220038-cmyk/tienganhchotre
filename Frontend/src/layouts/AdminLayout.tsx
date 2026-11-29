@@ -42,6 +42,7 @@ export default function AdminLayout() {
     { to: '/admin/vocabularies', label: 'Từ Vựng & Media', icon: '🔤' },
     { to: '/admin/quiz', label: 'Quản Lý Quiz', icon: '🎯' },
     { to: '/admin/games', label: 'Quản Lý Mini Game', icon: '🎮' },
+    { to: '/admin/rewards-ranking', label: 'Ranking & Phần Thưởng', icon: '🏆' },
     { to: '/admin/analytics', label: 'Báo Cáo & Thống Kê', icon: '📈' },
   ];
 

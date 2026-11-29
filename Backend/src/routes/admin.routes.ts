@@ -26,7 +26,9 @@ import {
     deleteAdminTopic,
     getSystemAnalytics,
     getGameConfigs,
-    updateGameConfig
+    updateGameConfig,
+    getAdminRewardsRanking,
+    updateAdminUserRewards
 } from '../controllers/admin.controller';
 import { verifyToken, requireRole } from '../middlewares/auth.middleware';
 import {
@@ -93,5 +95,9 @@ router.post('/mini-games', createAdminMiniGame);
 router.put('/mini-games/:id', updateAdminMiniGame);
 router.patch('/mini-games/:id/status', updateAdminMiniGameStatus);
 router.delete('/mini-games/:id', deleteAdminMiniGame);
+
+// A07: Ranking & phần thưởng của các User
+router.get('/rewards-ranking', getAdminRewardsRanking);
+router.put('/rewards-ranking/:userId', updateAdminUserRewards);
 
 export default router;
