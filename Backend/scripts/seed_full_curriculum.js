@@ -3,71 +3,53 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const courses = [
-  { age: '3', title: 'Bậc 1: Bé 3 tuổi - Làm quen tiếng Anh', description: 'Làm quen âm thanh tiếng Anh qua chữ cái, hình ảnh, bài hát và trò chơi.' },
-  { age: '4', title: 'Bậc 2: Bé 4 tuổi - Nhận biết và ghi nhớ', description: 'Ghi nhớ từ vựng, số đếm, màu sắc, hình dạng và hướng dẫn đơn giản.' },
-  { age: '5', title: 'Bậc 3: Bé 5 tuổi - Phát triển từ vựng', description: 'Mở rộng vốn từ và bắt đầu nói câu ngắn về bản thân, gia đình và cuộc sống.' },
-  { age: '6', title: 'Bậc 4: Bé 6 tuổi - Giao tiếp cơ bản', description: 'Hình thành kỹ năng giao tiếp cơ bản và làm quen đọc từ, câu đơn giản.' },
-  { age: '7', title: 'Bậc 5: Bé 7 tuổi - Nghe, nói và đọc', description: 'Nghe hiểu câu ngắn, đọc từ và câu đơn giản, hỏi đáp về chủ đề quen thuộc.' },
-  { age: '8', title: 'Bậc 6: Bé 8 tuổi - Ứng dụng tiếng Anh', description: 'Đọc hiểu đoạn ngắn, viết câu cơ bản và giao tiếp trong tình huống quen thuộc.' }
+  { age: '3', title: 'Bậc 1: Bé 3 tuổi - Chữ cái A-Z', description: 'Nhận biết và phát âm 26 chữ cái A-Z qua 3 chặng hình ảnh và trò chơi trực quan.' },
+  { age: '4', title: 'Bậc 2: Bé 4 tuổi - Màu sắc và con vật', description: 'Nhận biết màu sắc và con vật qua 2 chặng hình ảnh.' },
+  { age: '5', title: 'Bậc 3: Bé 5 tuổi - Trái cây, đồ chơi và gia đình', description: 'Mở rộng vốn từ về trái cây, đồ chơi và các thành viên trong gia đình.' },
+  { age: '6', title: 'Bậc 4: Bé 6 tuổi - Số đếm, cơ thể và đồ ăn', description: 'Luyện số đếm 1-5, bộ phận cơ thể và đồ ăn qua hình ảnh trực quan.' },
+  { age: '7', title: 'Bậc 5: Bé 7 tuổi - Số đếm, giao thông và học tập', description: 'Học số đếm 1-10, phương tiện giao thông và đồ dùng học tập.' },
+  { age: '8', title: 'Bậc 6: Bé 8 tuổi - Ôn tập và sắp xếp chữ cái', description: 'Ôn tập từ vựng, đồ vật trong nhà và sắp xếp chữ cái thành từ tiếng Anh.' }
 ];
 
 const curriculum = {
   '3': [
-    ['Alphabet A-F', 'Làm quen chữ cái A đến F qua hình ảnh.', ['Apple', 'Ball', 'Cat', 'Dog', 'Fish']],
-    ['Colors & Letters G-L', 'Nhận biết màu sắc và chữ cái G đến L.', ['Red', 'Blue', 'Yellow', 'Green']],
-    ['Animals & Letters M-R', 'Gọi tên con vật quen thuộc và chữ cái M đến R.', ['Cat', 'Dog', 'Bird', 'Fish']],
-    ['Fruits & Letters S-W', 'Nhận biết trái cây và chữ cái S đến W.', ['Apple', 'Banana', 'Orange', 'Mango']],
-    ['Toys & Letters X-Z', 'Nhận biết đồ chơi và các chữ cái cuối bảng.', ['Ball', 'Car', 'Doll', 'Teddy bear']],
-    ['Alphabet Review & Actions', 'Ôn chữ cái qua bài hát và vận động.', ['Hello', 'Clap', 'Jump', 'Wave']]
+    ['Chặng 1 - Chữ A-J', 'Nhận biết và phát âm các chữ cái A đến J qua hình ảnh.', 'ABCDEFGHIJ'.split('')],
+    ['Chặng 2 - Chữ K-T', 'Nhận biết và phát âm các chữ cái K đến T qua hình ảnh.', 'KLMNOPQRST'.split('')],
+    ['Chặng 3 - Chữ U-Z', 'Nhận biết và phát âm các chữ cái U đến Z qua hình ảnh.', 'UVWXYZ'.split('')]
   ],
   '4': [
-    ['Numbers', 'Bé đếm và nhận biết số từ 1 đến 10 qua hình ảnh.', ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']],
-    ['Shapes', 'Bé nhận biết và phân loại các hình dạng cơ bản.', ['Circle', 'Square', 'Triangle', 'Star']]
+    ['Chặng 1 - Màu sắc', 'Nhận biết các màu Red, Blue, Yellow, Green, Pink và Purple qua hình ảnh.', ['Red', 'Blue', 'Yellow', 'Green', 'Pink', 'Purple']],
+    ['Chặng 2 - Con vật', 'Nhận biết các con vật quen thuộc qua hình ảnh.', ['Cat', 'Dog', 'Bird', 'Fish', 'Lion', 'Rabbit']]
   ],
   '5': [
-    ['My Family', 'Bé gọi tên người thân và nói câu ngắn về gia đình.', ['Father', 'Mother', 'Sister', 'Brother']],
-    ['My Body', 'Bé nhận biết bộ phận cơ thể và nói câu ngắn.', ['Head', 'Eyes', 'Nose', 'Mouth', 'Hands']],
-    ['Feelings', 'Bé nhận biết và nói về cảm xúc quen thuộc.', ['Happy', 'Sad', 'Angry', 'Tired']]
+    ['Fruits', 'Nhận biết và gọi tên các loại trái cây.', ['Apple', 'Banana', 'Orange', 'Mango', 'Strawberry', 'Watermelon']],
+    ['Toys', 'Nhận biết và gọi tên các đồ chơi quen thuộc.', ['Ball', 'Doll', 'Car', 'Teddy bear']],
+    ['Family', 'Gọi tên các thành viên trong gia đình.', ['Father', 'Mother', 'Sister', 'Brother']]
   ],
   '6': [
-    ['My School - Trường học', 'Bé gọi tên người, đồ vật và không gian quen thuộc trong lớp học.', ['School', 'Classroom', 'Teacher', 'Student', 'Book', 'Pencil', 'Notebook', 'Ruler', 'Eraser', 'Desk', 'Chair', 'Backpack']],
-    ['About Me - Về bản thân', 'Bé giới thiệu bản thân, gia đình, sở thích và cảm xúc bằng câu ngắn.', ['Name', 'Age', 'Friend', 'Family', 'Hobby', 'Like', 'Happy', 'Tall', 'Short', 'Kind', 'Play', 'Read']],
-    ['Daily Actions - Hoạt động mỗi ngày', 'Bé sắp xếp và nói được các hoạt động cơ bản trong một ngày.', ['Wake up', 'Brush teeth', 'Get dressed', 'Have breakfast', 'Go to school', 'Study', 'Play', 'Come home', 'Do homework', 'Have dinner', 'Take a bath', 'Go to bed']],
-    ['Colors, Shapes & Places - Màu sắc, hình dạng', 'Bé mô tả đồ vật bằng màu sắc, hình dạng và vị trí đơn giản.', ['Red', 'Blue', 'Yellow', 'Green', 'Circle', 'Square', 'Triangle', 'Star', 'Big', 'Small', 'In', 'On']],
-    ['Polite Conversations - Giao tiếp lịch sự', 'Bé thực hành chào hỏi, cảm ơn, xin lỗi và hỏi đáp ngắn.', ['Hello', 'Goodbye', 'Good morning', 'Please', 'Thank you', 'Sorry', 'Excuse me', 'Yes', 'No', 'What', 'Where', 'How']]
+    ['Numbers 1-5', 'Luyện nhận biết và đọc số đếm từ 1 đến 5.', ['One', 'Two', 'Three', 'Four', 'Five']],
+    ['Body Parts', 'Nhận biết và gọi tên các bộ phận cơ thể.', ['Head', 'Eyes', 'Nose', 'Mouth', 'Hands']],
+    ['Food', 'Nhận biết và gọi tên các món ăn quen thuộc.', ['Milk', 'Bread', 'Rice', 'Egg', 'Noodles']]
   ],
   '7': [
-    ['Daily Routine & Time - Thói quen và thời gian', 'Bé đọc, nói và sắp xếp hoạt động theo buổi sáng, trưa, chiều, tối.', ['Get up', 'Wash face', 'Get dressed', 'Have breakfast', 'Go to school', 'Have lunch', 'Go home', 'Do homework', 'Read', 'Have dinner', 'Go to bed', 'Morning']],
-    ['Weather & Seasons - Thời tiết và mùa', 'Bé mô tả thời tiết, nhiệt độ và bốn mùa bằng câu ngắn.', ['Sunny', 'Rainy', 'Cloudy', 'Windy', 'Hot', 'Cold', 'Spring', 'Summer', 'Autumn', 'Winter', 'Weather', 'Rainbow']],
-    ['Food & Healthy Choices - Đồ ăn lành mạnh', 'Bé gọi tên món ăn, đồ uống và nói lựa chọn tốt cho sức khỏe.', ['Milk', 'Bread', 'Rice', 'Egg', 'Apple', 'Banana', 'Carrot', 'Chicken', 'Water', 'Breakfast', 'Lunch', 'Dinner']],
-    ['My Neighborhood - Khu phố của em', 'Bé hỏi đường và nhận biết những địa điểm, phương tiện gần nhà.', ['Home', 'School', 'Park', 'Library', 'Hospital', 'Supermarket', 'Zoo', 'Street', 'Bus', 'Bike', 'Left', 'Right']],
-    ['Hobbies & Sports - Sở thích và thể thao', 'Bé nói về sở thích, môn thể thao và hoạt động cuối tuần.', ['Reading', 'Drawing', 'Singing', 'Dancing', 'Swimming', 'Football', 'Basketball', 'Running', 'Skipping', 'Music', 'Game', 'Weekend']]
+    ['Numbers 1-10', 'Luyện nhận biết và đọc số đếm từ 1 đến 10.', ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']],
+    ['Transport', 'Nhận biết và gọi tên các phương tiện giao thông.', ['Car', 'Bus', 'Bike', 'Train', 'Plane']],
+    ['School Supplies', 'Nhận biết và gọi tên các đồ dùng học tập.', ['Book', 'Pencil', 'Pen', 'Notebook', 'Ruler', 'Eraser']]
   ],
   '8': [
-    ['Jobs & Future Dreams - Nghề nghiệp và ước mơ', 'Bé đọc hiểu và nói về nghề nghiệp, nơi làm việc và ước mơ tương lai.', ['Teacher', 'Doctor', 'Farmer', 'Pilot', 'Engineer', 'Chef', 'Police officer', 'Firefighter', 'Artist', 'Scientist', 'Job', 'Dream']],
-    ['Nature & Science - Thiên nhiên và khoa học', 'Bé mô tả thiên nhiên, bầu trời và các sự vật khoa học quen thuộc.', ['Tree', 'River', 'Mountain', 'Forest', 'Flower', 'Ocean', 'Animal', 'Plant', 'Sun', 'Moon', 'Star', 'Earth']],
-    ['Travel & Community - Du lịch và cộng đồng', 'Bé sử dụng từ vựng trong những tình huống đi lại và khám phá nơi mới.', ['Travel', 'Airport', 'Station', 'Ticket', 'Map', 'Train', 'Plane', 'Beach', 'Hotel', 'City', 'Country', 'Visit']],
-    ['Stories & Reading - Đọc truyện', 'Bé đọc đoạn ngắn, nhận biết trình tự câu chuyện và trả lời câu hỏi.', ['Story', 'Character', 'Beginning', 'Middle', 'End', 'Read', 'Write', 'Sentence', 'Question', 'Answer', 'Picture', 'Book']],
-    ['Our Healthy Planet - Trái đất xanh', 'Bé học cách nói về môi trường và những hành động bảo vệ Trái đất.', ['Clean', 'Recycle', 'Reuse', 'Save', 'Water', 'Energy', 'Earth', 'Trash', 'Plastic', 'Garden', 'Healthy', 'Protect']]
+    ['Vocabulary Review', 'Ôn tập các từ vựng quen thuộc đã học ở những bậc trước.', ['Apple', 'Cat', 'Red', 'Ball', 'Father', 'Book', 'Car', 'Milk']],
+    ['Household Items', 'Nhận biết và gọi tên các đồ vật quen thuộc trong nhà.', ['Home', 'Bedroom', 'Kitchen', 'Bathroom', 'Living room', 'Bed', 'Table', 'Chair', 'Door', 'Window']],
+    ['Alphabet Order', 'Luyện sắp xếp các chữ cái để tạo thành từ tiếng Anh.', ['Cat', 'Dog', 'Book', 'Ball', 'Apple']]
   ]
 };
 
-// Level 1 is intentionally kept narrow and recognition-based for three-year-olds.
-// This override keeps age 3 focused on recognition and divides the alphabet into
-// three large stages: A-J, K-T and U-Z. Each stage teaches its letters, lets the
-// child practise speaking with AI, asks a simple recognition question, then opens
-// the matching game.
-curriculum['3'] = [
-  ['Chặng 1 - Chữ A-J', 'Bé học và nhận diện 10 chữ cái từ A đến J, sau đó chơi ngay.', 'ABCDEFGHIJ'.split('')],
-  ['Chặng 2 - Chữ K-T', 'Bé học và nhận diện 10 chữ cái từ K đến T, sau đó chơi ngay.', 'KLMNOPQRST'.split('')],
-  ['Chặng 3 - Chữ U-Z', 'Bé học và nhận diện 6 chữ cái từ U đến Z, sau đó chơi ngay.', 'UVWXYZ'.split('')]
-];
-courses[0].description = 'Bé 3 tuổi học nhận diện 26 chữ cái theo 3 chặng A-J, K-T và U-Z; mỗi chặng học xong sẽ chơi ngay.';
-courses[1].description = 'Bé 4 tuổi học số đếm 1-10, đếm hình ảnh và nhận biết các hình dạng cơ bản theo 2 chặng.';
-courses[2].description = 'Bé 5 tuổi học về gia đình, cơ thể và cảm xúc; luyện từ vựng và nói câu tiếng Anh ngắn theo 3 chặng.';
-courses[3].description = 'Bé 6 tuổi học 5 chủ đề giao tiếp gần gũi, khoảng 60 từ vựng và câu ngắn chuẩn bị vào lớp 1.';
-courses[4].description = 'Bé 7 tuổi học 5 chủ đề đời sống, khoảng 60 từ vựng, đọc hiểu câu ngắn và hỏi đáp tự nhiên.';
-courses[5].description = 'Bé 8 tuổi học 5 chủ đề khám phá, khoảng 60 từ vựng, đọc đoạn ngắn và diễn đạt ý tưởng.';
+// Levels 3-4 are intentionally narrow, visual and recognition-based.
+courses[0].description = 'Bé 3 tuổi học nhận diện 26 chữ cái A-Z theo 3 chặng qua hình ảnh và trò chơi.';
+courses[1].description = 'Bé 4 tuổi học màu sắc và con vật theo 2 chặng qua tranh.';
+courses[2].description = 'Bé 5 tuổi học trái cây, đồ chơi và gia đình qua từ vựng trực quan.';
+courses[3].description = 'Bé 6 tuổi học số đếm 1-5, bộ phận cơ thể và đồ ăn.';
+courses[4].description = 'Bé 7 tuổi học số đếm 1-10, phương tiện giao thông và đồ dùng học tập.';
+courses[5].description = 'Bé 8 tuổi ôn tập từ vựng, học đồ vật trong nhà và sắp xếp chữ cái thành từ.';
 
 const lessonTypes = ['FLASHCARD', 'FLASHCARD', 'SPEAKING', 'GAME', 'QUIZ'];
 const lessonTitles = ['Learn Vocabulary', 'Flashcards', 'Listening & Speaking', 'Mini-game', 'Quiz & Rewards'];
@@ -76,42 +58,44 @@ const lessonTitlesByAge = {
     'Học chữ cái qua hình ảnh',
     'Nói chữ cái với AI',
     'Câu hỏi: Đâu là chữ cái đúng?',
-    'Trò chơi lật thẻ tìm cặp giống nhau'
+    'Trò chơi nối từ và tranh',
+    'Trò chơi lật thẻ ghép tranh với nghĩa'
   ],
   '4': [
-    'Học qua hình ảnh',
-    'Nói số và hình với AI',
-    'Quiz: Đếm và nhận biết',
-    'Trò chơi đếm hình ảnh'
+    'Học màu sắc và con vật qua hình ảnh',
+    'Nói từ vựng với AI',
+    'Quiz: Nhận biết màu và con vật',
+    'Trò chơi nối từ và tranh',
+    'Trò chơi lật thẻ ghép tranh với nghĩa'
   ],
   '5': [
     'Học từ vựng qua hình ảnh',
     'Nói câu ngắn với AI',
     'Quiz: Bé nhận biết đúng',
-    'Trò chơi ghép từ và hình'
+    'Trò chơi ghi nhớ từ vựng'
   ],
   '6': [
-    'Học giao tiếp qua hình ảnh',
-    'Nói câu và hỏi đáp với AI',
-    'Quiz: Chọn câu đúng',
-    'Trò chơi sắp xếp câu'
+    'Học số, cơ thể và đồ ăn qua hình ảnh',
+    'Nói từ vựng với AI',
+    'Quiz: Nhận biết từ đúng',
+    'Trò chơi sắp xếp chữ cái theo hình'
   ],
   '7': [
-    'Đọc từ và câu ngắn qua hình ảnh',
-    'Nói câu về cuộc sống hằng ngày với AI',
-    'Quiz: Đọc hiểu và chọn đáp án',
-    'Trò chơi sắp xếp câu'
+    'Đọc số, giao thông và đồ dùng qua hình ảnh',
+    'Nói từ vựng với AI',
+    'Quiz: Nhận biết từ đúng',
+    'Trò chơi sắp xếp chữ cái theo hình'
   ],
   '8': [
-    'Đọc từ và câu mô tả qua hình ảnh',
-    'Nói câu mô tả với AI',
-    'Quiz: Đọc hiểu và chọn đáp án',
-    'Trò chơi sắp xếp câu'
+    'Ôn tập từ và đồ vật trong nhà qua hình ảnh',
+    'Nói từ vựng với AI',
+    'Quiz: Ôn tập từ vựng',
+    'Trò chơi sắp xếp chữ cái theo hình'
   ]
 };
 const lessonTypesByAge = {
-  '3': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME'],
-  '4': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME'],
+  '3': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME', 'GAME'],
+  '4': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME', 'GAME'],
   '5': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME'],
   '6': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME'],
   '7': ['FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME'],
@@ -121,7 +105,7 @@ const gameTypes = ['MATCHING_PAIRS', 'MEMORY_CARDS', 'LISTEN_AND_PICK'];
 const wordMeanings = {
   Apple: 'Quả táo', Ball: 'Quả bóng', Cat: 'Con mèo', Dog: 'Con chó', Fish: 'Con cá',
   Red: 'Màu đỏ', Blue: 'Màu xanh dương', Yellow: 'Màu vàng', Green: 'Màu xanh lá', Bird: 'Con chim',
-  Banana: 'Quả chuối', Orange: 'Quả cam', Mango: 'Quả xoài', Car: 'Xe ô tô', Doll: 'Búp bê', 'Teddy bear': 'Gấu bông',
+  Banana: 'Quả chuối', Orange: 'Quả cam', Mango: 'Quả xoài', Strawberry: 'Dâu tây', Watermelon: 'Dưa hấu', Noodles: 'Mì', Car: 'Xe ô tô', Doll: 'Búp bê', 'Teddy bear': 'Gấu bông',
   Hello: 'Xin chào', Clap: 'Vỗ tay', Jump: 'Nhảy', Wave: 'Vẫy tay', One: 'Một', Two: 'Hai', Three: 'Ba', Four: 'Bốn', Five: 'Năm',
   Six: 'Sáu', Seven: 'Bảy', Eight: 'Tám', Nine: 'Chín', Ten: 'Mười',
   Circle: 'Hình tròn', Square: 'Hình vuông', Triangle: 'Hình tam giác', Star: 'Ngôi sao', Pink: 'Màu hồng', Purple: 'Màu tím',
@@ -131,7 +115,7 @@ const wordMeanings = {
   Shirt: 'Áo sơ mi', Dress: 'Váy', Shoes: 'Giày', Hat: 'Mũ', Bedroom: 'Phòng ngủ', Kitchen: 'Nhà bếp', Bathroom: 'Phòng tắm',
   'Living room': 'Phòng khách', Apples: 'Những quả táo', Cats: 'Những con mèo', Books: 'Sách', Games: 'Trò chơi', Goodbye: 'Tạm biệt',
   'Good morning': 'Chào buổi sáng', 'Good afternoon': 'Chào buổi chiều', 'Good night': 'Chúc ngủ ngon', Name: 'Tên', Age: 'Tuổi', Six: 'Sáu', Friend: 'Bạn bè',
-  Notebook: 'Vở', Ruler: 'Thước kẻ', Eraser: 'Cục tẩy', Run: 'Chạy', Walk: 'Đi bộ', Read: 'Đọc', What: 'Cái gì', Color: 'Màu sắc',
+  Notebook: 'Vở', Ruler: 'Thước kẻ', Eraser: 'Cục tẩy', Pen: 'Bút mực', Run: 'Chạy', Walk: 'Đi bộ', Read: 'Đọc', What: 'Cái gì', Color: 'Màu sắc',
   This: 'Cái này', That: 'Cái kia', Sunny: 'Có nắng', Rainy: 'Có mưa', Cloudy: 'Nhiều mây', Windy: 'Có gió', Wake: 'Thức dậy',
   'Wake up': 'Thức dậy', 'Brush teeth': 'Đánh răng', 'Eat breakfast': 'Ăn sáng', 'Go to school': 'Đi học', Rice: 'Cơm/gạo', Egg: 'Trứng',
   Monday: 'Thứ Hai', Sunday: 'Chủ nhật', Morning: 'Buổi sáng', Afternoon: 'Buổi chiều', Park: 'Công viên', School: 'Trường học',
@@ -145,7 +129,8 @@ const wordMeanings = {
   Circle: 'Hình tròn', Square: 'Hình vuông', Triangle: 'Hình tam giác', Star: 'Ngôi sao', Big: 'To', Small: 'Nhỏ', In: 'Ở trong', On: 'Ở trên',
   Please: 'Làm ơn', 'Thank you': 'Cảm ơn', Sorry: 'Xin lỗi', 'Excuse me': 'Xin phép', Yes: 'Có', No: 'Không', What: 'Cái gì', Where: 'Ở đâu', How: 'Như thế nào',
   'Wash face': 'Rửa mặt', 'Have lunch': 'Ăn trưa', 'Go home': 'Về nhà', Morning: 'Buổi sáng', Hot: 'Nóng', Cold: 'Lạnh', Spring: 'Mùa xuân', Summer: 'Mùa hè', Autumn: 'Mùa thu', Winter: 'Mùa đông', Weather: 'Thời tiết', Rainbow: 'Cầu vồng',
-  Carrot: 'Cà rốt', Chicken: 'Thịt gà', Breakfast: 'Bữa sáng', Lunch: 'Bữa trưa', Dinner: 'Bữa tối', Home: 'Nhà', Park: 'Công viên', Library: 'Thư viện', Hospital: 'Bệnh viện', Supermarket: 'Siêu thị', Zoo: 'Sở thú', Street: 'Con phố', Bus: 'Xe buýt', Bike: 'Xe đạp', Left: 'Bên trái', Right: 'Bên phải',
+  Carrot: 'Cà rốt', Chicken: 'Thịt gà', Breakfast: 'Bữa sáng', Lunch: 'Bữa trưa', Dinner: 'Bữa tối', Home: 'Nhà', Park: 'Công viên', Library: 'Thư viện', Hospital: 'Bệnh viện', Supermarket: 'Siêu thị', Zoo: 'Sở thú', Street: 'Con phố', Bus: 'Xe buýt', Bike: 'Xe đạp', Train: 'Tàu hỏa', Plane: 'Máy bay', Left: 'Bên trái', Right: 'Bên phải',
+  Bed: 'Cái giường', Table: 'Cái bàn', Door: 'Cánh cửa', Window: 'Cửa sổ',
   Dancing: 'Nhảy múa', Football: 'Bóng đá', Basketball: 'Bóng rổ', Skipping: 'Nhảy dây', Music: 'Âm nhạc', Weekend: 'Cuối tuần',
   Engineer: 'Kỹ sư', Chef: 'Đầu bếp', 'Police officer': 'Cảnh sát', Firefighter: 'Lính cứu hỏa', Artist: 'Nghệ sĩ', Scientist: 'Nhà khoa học', Job: 'Nghề nghiệp', Dream: 'Ước mơ',
   Flower: 'Bông hoa', Ocean: 'Đại dương', Animal: 'Động vật', Plant: 'Cây cối', Sun: 'Mặt trời', Moon: 'Mặt trăng', Earth: 'Trái đất',
@@ -262,10 +247,12 @@ async function getOrCreateTopic(connection, courseId, courseAge, topic, sortOrde
   return result.insertId;
 }
 
-async function hideExtraTopics(connection, courseId, visibleTopicCount) {
+async function hideExtraTopics(connection, courseId, retainedTopicIds) {
+  if (retainedTopicIds.length === 0) return;
+  const placeholders = retainedTopicIds.map(() => '?').join(', ');
   const [rows] = await connection.query(
-    'SELECT id FROM topics WHERE course_id = ? AND sort_order > ?',
-    [courseId, visibleTopicCount]
+    `SELECT id FROM topics WHERE course_id = ? AND id NOT IN (${placeholders})`,
+    [courseId, ...retainedTopicIds]
   );
 
   for (const row of rows) {
@@ -300,8 +287,9 @@ async function pruneVocabulary(connection, topicId, words) {
 }
 
 async function getOrCreateMiniGames(connection, topicId, topicName, age) {
-  const isNumbersTopic = String(age) === '4' && /number/i.test(topicName);
-  const isShapesTopic = String(age) === '4' && /shape/i.test(topicName);
+  const isNumbersTopic = /number/i.test(topicName);
+  const isShapesTopic = /shape/i.test(topicName);
+  const isEarlyVisualAge = String(age) === '3' || String(age) === '4';
   const isAge6Topic = String(age) === '6';
   const isAge7Topic = String(age) === '7';
   const isAge8Topic = String(age) === '8';
@@ -310,16 +298,20 @@ async function getOrCreateMiniGames(connection, topicId, topicName, age) {
     : isShapesTopic
     ? ['Ghép hình và tên', 'Lật thẻ hình dạng', 'Nghe và chọn hình']
     : isAge7Topic
-    ? ['Sắp xếp câu về chủ đề', 'Lật thẻ từ và hình', 'Nghe và chọn đáp án']
+    ? ['Sắp xếp chữ cái theo hình', 'Lật thẻ từ và hình', 'Nghe và chọn đáp án']
     : isAge8Topic
-    ? ['Sắp xếp câu mô tả', 'Lật thẻ nghề nghiệp và thiên nhiên', 'Nghe và chọn đáp án']
+    ? ['Sắp xếp chữ cái theo hình', 'Lật thẻ từ và hình', 'Nghe và chọn đáp án']
     : isAge6Topic
-    ? ['Sắp xếp câu ngắn', 'Lật thẻ giao tiếp', 'Nghe và chọn câu']
+    ? ['Sắp xếp chữ cái theo hình', 'Lật thẻ từ và hình', 'Nghe và chọn từ']
+    : isEarlyVisualAge
+    ? ['Nối từ và tranh', 'Lật thẻ ghép tranh với nghĩa']
     : ['Ghép từ và hình', 'Lật thẻ ghi nhớ', 'Nghe và chọn hình'];
   const types = isNumbersTopic
     ? ['COUNT_OBJECTS', 'MEMORY_CARDS', 'LISTEN_AND_PICK']
     : isAge6Topic || isAge7Topic || isAge8Topic
     ? ['ORDER_SENTENCE', 'MEMORY_CARDS', 'LISTEN_AND_PICK']
+    : isEarlyVisualAge
+    ? ['MATCHING_PAIRS', 'MEMORY_CARDS']
     : gameTypes;
   const [existingGames] = await connection.query(
     'SELECT id FROM mini_games WHERE topic_id = ? ORDER BY sort_order ASC, id ASC',
@@ -345,6 +337,14 @@ async function getOrCreateMiniGames(connection, topicId, topicName, age) {
       );
       games.push({ id: result.insertId, name: gameName });
     }
+  }
+  if (isEarlyVisualAge && existingGames.length > gameNames.length) {
+    const retainedIds = games.map((game) => game.id);
+    const placeholders = retainedIds.map(() => '?').join(', ');
+    await connection.query(
+      `UPDATE mini_games SET is_active = 0 WHERE topic_id = ? AND id NOT IN (${placeholders})`,
+      [topicId, ...retainedIds]
+    );
   }
   return games;
 }
@@ -374,7 +374,7 @@ async function upsertLesson(connection, topicId, age, topicName, lessonIndex, mi
   return result.insertId;
 }
 
-async function ensureQuizQuestion(connection, lessonId, topicName, words, age) {
+async function ensureQuizQuestion(connection, topicId, lessonId, topicName, words, age) {
   const isLetterQuiz = words.every((word) => /^[A-Z]$/i.test(word));
   const isNumberQuiz = String(age) === '4' && /number/i.test(topicName);
   const isShapeQuiz = String(age) === '4' && /shape/i.test(topicName);
@@ -382,17 +382,12 @@ async function ensureQuizQuestion(connection, lessonId, topicName, words, age) {
   const isAge6Quiz = String(age) === '6';
   const isAge7Quiz = String(age) === '7';
   const isAge8Quiz = String(age) === '8';
-  const questionCount = (isLetterQuiz && String(age) === '3') || isNumberQuiz || isShapeQuiz || isAge5Quiz || isAge6Quiz || isAge7Quiz || isAge8Quiz
+  const isAge4TopicQuiz = String(age) === '4';
+  const questionCount = isAge4TopicQuiz
+    ? words.length
+    : (isLetterQuiz && String(age) === '3') || isNumberQuiz || isShapeQuiz || isAge5Quiz || isAge6Quiz || isAge7Quiz || isAge8Quiz
     ? isAge7Quiz || isAge8Quiz ? 5 : Math.min(5, words.length)
     : 1;
-  const questionTemplates = [
-    (letter) => `Which one is the letter ${letter}?`,
-    (letter) => `Can you find the letter ${letter}?`,
-    (letter) => `Touch the letter ${letter}.`,
-    (letter) => `Where is the letter ${letter}?`,
-    (letter) => `Choose the letter ${letter}.`
-  ];
-
   // Rebuild the question set so an old one-question quiz never remains mixed
   // with the new multi-question version.
   const [oldQuestions] = await connection.query('SELECT id FROM questions WHERE lesson_id = ?', [lessonId]);
@@ -404,27 +399,24 @@ async function ensureQuizQuestion(connection, lessonId, topicName, words, age) {
   }
 
   for (let questionIndex = 0; questionIndex < questionCount; questionIndex += 1) {
-    const target = isLetterQuiz || isNumberQuiz || isShapeQuiz || isAge5Quiz || isAge6Quiz || isAge7Quiz || isAge8Quiz
+    const target = isLetterQuiz || isNumberQuiz || isShapeQuiz || isAge4TopicQuiz || isAge5Quiz || isAge6Quiz || isAge7Quiz || isAge8Quiz
       ? words[isAge7Quiz || isAge8Quiz ? questionIndex % words.length : questionIndex]
       : words[0];
     const questionText = isLetterQuiz
-      ? questionTemplates[questionIndex % questionTemplates.length](target)
+      ? 'Which letter is this?'
       : isNumberQuiz
-      ? 'How many objects are there? Choose the correct number.'
+      ? 'Which number is this?'
       : isShapeQuiz
       ? 'Which shape is this?'
-      : isAge5Quiz
-      ? `Which word belongs to ${topicName}?`
-      : isAge6Quiz
-      ? `Choose the best word for ${topicName}.`
-      : isAge7Quiz
-      ? `Read and choose the best word for ${topicName}.`
-      : isAge8Quiz
-      ? `Read and choose the best answer about ${topicName}.`
-      : `Which word belongs to ${topicName}?`;
+      : 'What is this?';
+    const [vocabularyRows] = await connection.query(
+      'SELECT image_id FROM vocabularies WHERE topic_id = ? AND word = ? LIMIT 1',
+      [topicId, target]
+    );
+    const questionMediaId = vocabularyRows[0]?.image_id || null;
     const [question] = await connection.query(
-      'INSERT INTO questions (lesson_id, question_type, question_text, points) VALUES (?, "MULTIPLE_CHOICE", ?, 10)',
-      [lessonId, questionText]
+      'INSERT INTO questions (lesson_id, question_type, question_text, media_id, points) VALUES (?, "MULTIPLE_CHOICE", ?, ?, 10)',
+      [lessonId, questionText, questionMediaId]
     );
 
     const distractors = words.filter((word) => word !== target).slice(0, 3);
@@ -472,20 +464,25 @@ async function seed() {
     for (const course of coursesToSeed) {
       const courseId = await getOrCreateCourse(connection, course);
       const topics = curriculum[course.age];
+      const retainedTopicIds = [];
       for (let topicIndex = 0; topicIndex < topics.length; topicIndex += 1) {
         const topic = topics[topicIndex];
         const topicId = await getOrCreateTopic(connection, courseId, course.age, topic, topicIndex + 1);
+        retainedTopicIds.push(topicId);
         if (course.age === '3' || course.age === '4' || course.age === '5' || course.age === '6' || course.age === '7' || course.age === '8') {
           await pruneVocabulary(connection, topicId, topic[2]);
         }
         await upsertVocabulary(connection, topicId, topic[2]);
         const miniGames = await getOrCreateMiniGames(connection, topicId, topic[0], course.age);
         const lessonTypesForCourse = lessonTypesByAge[course.age] || lessonTypes;
-        const miniGameId = course.age === '3' ? miniGames[1].id : miniGames[0].id;
         for (let lessonIndex = 0; lessonIndex < lessonTypesForCourse.length; lessonIndex += 1) {
-          const gameLessonId = lessonTypesForCourse[lessonIndex] === 'GAME' ? miniGameId : null;
+          const gameLessonId = lessonTypesForCourse[lessonIndex] === 'GAME'
+            ? course.age === '3' || course.age === '4'
+              ? miniGames[lessonIndex - 3]?.id || null
+              : miniGames[0]?.id || null
+            : null;
           const lessonId = await upsertLesson(connection, topicId, course.age, topic[0], lessonIndex, gameLessonId);
-          if (lessonTypesForCourse[lessonIndex] === 'QUIZ') await ensureQuizQuestion(connection, lessonId, topic[0], topic[2], course.age);
+          if (lessonTypesForCourse[lessonIndex] === 'QUIZ') await ensureQuizQuestion(connection, topicId, lessonId, topic[0], topic[2], course.age);
         }
         if (course.age === '3' || course.age === '4' || course.age === '5' || course.age === '6' || course.age === '7' || course.age === '8') {
           await connection.query(
@@ -494,7 +491,7 @@ async function seed() {
           );
         }
       }
-      if (course.age === '3' || course.age === '4' || course.age === '5' || course.age === '6' || course.age === '7' || course.age === '8') await hideExtraTopics(connection, courseId, topics.length);
+      if (course.age === '3' || course.age === '4' || course.age === '5' || course.age === '6' || course.age === '7' || course.age === '8') await hideExtraTopics(connection, courseId, retainedTopicIds);
     }
     if (coursesToSeed.some((course) => course.age === '3')) await ensureAlphabetChild(connection);
     await connection.commit();

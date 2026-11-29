@@ -29,6 +29,13 @@ import numberSevenIllustration from '../assets/vocabulary/number-seven.png';
 import numberEightIllustration from '../assets/vocabulary/number-eight.png';
 import numberNineIllustration from '../assets/vocabulary/number-nine.png';
 import numberTenIllustration from '../assets/vocabulary/number-ten.png';
+import age7BusIllustration from '../assets/vocabulary/age7-bus.png';
+import age7CarIllustration from '../assets/vocabulary/age7-car.png';
+import age7BikeIllustration from '../assets/vocabulary/age7-bike.png';
+import age7TrainIllustration from '../assets/vocabulary/age7-train.png';
+import age7PlaneIllustration from '../assets/vocabulary/age7-plane.png';
+import age7NotebookIllustration from '../assets/vocabulary/age7-notebook.png';
+import age7EraserIllustration from '../assets/vocabulary/age7-eraser.png';
 import letterAIllustration from '../assets/vocabulary/letter-a.png';
 import letterBIllustration from '../assets/vocabulary/letter-b.png';
 import letterCIllustration from '../assets/vocabulary/letter-c.png';
@@ -142,7 +149,22 @@ import sorryIllustration from '../assets/vocabulary/sorry.png';
 import excuseMeIllustration from '../assets/vocabulary/excuse-me.png';
 import helpIllustration from '../assets/vocabulary/help.png';
 import homeIllustration from '../assets/vocabulary/home.png';
+import age8BedroomIllustration from '../assets/vocabulary/age8-bedroom.png';
+import age8KitchenIllustration from '../assets/vocabulary/age8-kitchen.png';
+import age8BathroomIllustration from '../assets/vocabulary/age8-bathroom.png';
+import age8LivingRoomIllustration from '../assets/vocabulary/age8-living-room.png';
+import age8BedIllustration from '../assets/vocabulary/age8-bed.png';
+import age8TableIllustration from '../assets/vocabulary/age8-table.png';
+import age8ChairIllustration from '../assets/vocabulary/age8-chair.png';
+import age8DoorIllustration from '../assets/vocabulary/age8-door.png';
+import age8WindowIllustration from '../assets/vocabulary/age8-window.png';
 import youAreWelcomeIllustration from '../assets/vocabulary/you-are-welcome.png';
+import animalCatIllustration from '../assets/vocabulary/animal-cat.png';
+import animalDogIllustration from '../assets/vocabulary/animal-dog.png';
+import animalBirdIllustration from '../assets/vocabulary/animal-bird.png';
+import animalFishIllustration from '../assets/vocabulary/animal-fish.png';
+import animalLionIllustration from '../assets/vocabulary/animal-lion.png';
+import animalRabbitIllustration from '../assets/vocabulary/animal-rabbit.png';
 
 const GENERATED_VISUALS: Record<string, string> = {
   please: pleaseIllustration,
@@ -166,6 +188,12 @@ const GENERATED_VISUALS: Record<string, string> = {
   angry: angryIllustration,
   tired: tiredIllustration,
   teacher: teacherIllustration,
+  cat: animalCatIllustration,
+  dog: animalDogIllustration,
+  bird: animalBirdIllustration,
+  fish: animalFishIllustration,
+  lion: animalLionIllustration,
+  rabbit: animalRabbitIllustration,
   one: numberOneIllustration,
   two: numberTwoIllustration,
   three: numberThreeIllustration,
@@ -176,6 +204,12 @@ const GENERATED_VISUALS: Record<string, string> = {
   eight: numberEightIllustration,
   nine: numberNineIllustration,
   ten: numberTenIllustration,
+  bus: age7BusIllustration,
+  bike: age7BikeIllustration,
+  train: age7TrainIllustration,
+  plane: age7PlaneIllustration,
+  notebook: age7NotebookIllustration,
+  eraser: age7EraserIllustration,
   a: letterAIllustration,
   b: letterBIllustration,
   c: letterCIllustration,
@@ -293,6 +327,15 @@ const GENERATED_VISUALS: Record<string, string> = {
   'excuse me': excuseMeIllustration,
   help: helpIllustration,
   home: homeIllustration,
+  bedroom: age8BedroomIllustration,
+  kitchen: age8KitchenIllustration,
+  bathroom: age8BathroomIllustration,
+  'living room': age8LivingRoomIllustration,
+  bed: age8BedIllustration,
+  table: age8TableIllustration,
+  chair: age8ChairIllustration,
+  door: age8DoorIllustration,
+  window: age8WindowIllustration,
   'you are welcome': youAreWelcomeIllustration,
   'the cat is small.': smallIllustration,
   'the dog is big.': bigIllustration,
@@ -604,7 +647,7 @@ export function getVocabularyFallbackImage(word: string, meaningVi?: string) {
  * Keeps teacher-uploaded media, while replacing the old demo Unsplash images
  * with the local child-friendly artwork for lessons and mini-games.
  */
-export function getVocabularyDisplayImage(word: string, imageUrl?: string, meaningVi?: string) {
+export function getVocabularyDisplayImage(word: string, imageUrl?: string, meaningVi?: string, variant?: 'age7') {
   const key = normalizeVocabularyKey(word);
   const normalizedImageUrl = imageUrl?.trim();
 
@@ -612,6 +655,8 @@ export function getVocabularyDisplayImage(word: string, imageUrl?: string, meani
   // the correct artwork without changing the existing vocabulary data model.
   const colorGeneratedVisual = isColorMeaning(meaningVi) ? COLOR_GENERATED_VISUALS[key] : undefined;
   if (colorGeneratedVisual) return colorGeneratedVisual;
+
+  if (variant === 'age7' && key === 'car') return age7CarIllustration;
 
   // Keep the generated learning artwork consistent even when the database still
   // contains an older uploaded image for the same vocabulary word.

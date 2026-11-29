@@ -81,6 +81,8 @@ export interface AdminQuizQuestion {
   question_type: string;
   question_text: string;
   points: number;
+  media_id?: number | null;
+  media_url?: string | null;
   lesson_title?: string;
   answers?: Array<{
     id: number;
@@ -167,11 +169,11 @@ export const adminService = {
     return res.data;
   },
 
-  async createQuestion(data: { lesson_id: number; question_text: string; question_type?: string; points?: number; answers: Array<{ answer_text: string; is_correct: boolean; media_id?: number | null; image_data?: string }> }): Promise<void> {
+  async createQuestion(data: { lesson_id: number; question_text: string; question_type?: string; points?: number; media_id?: number | null; image_data?: string; answers: Array<{ answer_text: string; is_correct: boolean; media_id?: number | null; image_data?: string }> }): Promise<void> {
     await API.post('/admin/questions', data);
   },
 
-  async updateQuestion(id: number, data: { lesson_id: number; question_text: string; question_type?: string; points?: number; answers: Array<{ answer_text: string; is_correct: boolean; media_id?: number | null; image_data?: string }> }): Promise<void> {
+  async updateQuestion(id: number, data: { lesson_id: number; question_text: string; question_type?: string; points?: number; media_id?: number | null; image_data?: string; answers: Array<{ answer_text: string; is_correct: boolean; media_id?: number | null; image_data?: string }> }): Promise<void> {
     await API.put(`/admin/questions/${id}`, data);
   },
 

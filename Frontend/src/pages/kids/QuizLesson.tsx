@@ -40,7 +40,7 @@ const getBilingualQuestionText = (questionText: string): { english: string; viet
     return { english: slashParts[0].trim(), vietnamese: slashParts.slice(1).join(' / ').trim() };
   }
 
-  return { english: text, vietnamese: 'Bé hãy chọn đáp án đúng nhé.' };
+  return { english: text, vietnamese: '' };
 };
 
 export default function QuizLesson() {
@@ -92,16 +92,20 @@ export default function QuizLesson() {
       { id: 4, answer_text: 'Elephant', media_url: 'https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=500&auto=format&fit=crop', is_correct: false }
     ]
   };
+  const bilingualQuestion = getBilingualQuestionText(currentQ.question_text);
+  const promptAnswer = currentQ.answers?.find(isCorrectAnswer) || currentQ.answers?.[0];
+  const promptImage = currentQ.media_url || (promptAnswer
+    ? getVocabularyDisplayImage(promptAnswer.answer_text, promptAnswer.media_url, promptAnswer.meaning_vi)
+    : '');
 
   const handlePronounceQuestion = () => {
     sounds.playClick();
-    const bilingualQuestion = getBilingualQuestionText(currentQ.question_text);
-    void speakBilingual(bilingualQuestion.english, bilingualQuestion.vietnamese);
+    void speakBilingual(bilingualQuestion.english, '');
   };
 
   const handleSelectAnswer = (ans: Answer) => {
     if (isAnswered) return;
-    void speakBilingual(ans.answer_text, ans.meaning_vi || '');
+    void speakBilingual(ans.answer_text, '');
     setSelectedAnswer(ans);
     setIsAnswered(true);
     setWrongAnswerWasRetry(false);
@@ -296,17 +300,36 @@ export default function QuizLesson() {
             gap: '16px',
             flexWrap: 'wrap'
           }}>
+            {promptImage && (
+              <div style={{
+                width: '100%',
+                maxWidth: '360px',
+                height: '190px',
+                borderRadius: '18px',
+                overflow: 'hidden',
+                background: 'linear-gradient(145deg, #F8FBFF 0%, #EEF6FF 100%)',
+                border: '1px solid #DBEAFE',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '10px'
+              }}>
+                <img
+                  src={promptImage}
+                  alt="Question picture"
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                />
+              </div>
+            )}
             <h2 style={{ fontSize: '34px', color: '#1E293B', margin: 0, lineHeight: 1.25 }}>
-              {currentQ.question_text}
+              {bilingualQuestion.english}
             </h2>
-            <div style={{ width: '100%', color: '#2563EB', fontWeight: 700, fontSize: '16px' }}>
-              Choose the correct answer / Bé hãy chọn đáp án đúng
-            </div>
             <button
               onClick={handlePronounceQuestion}
               className="btn-kid btn-warning"
-              style={{ width: '56px', height: '56px', padding: 0, borderRadius: '50%', fontSize: '27px' }}
+              style={{ width: '82px', height: '82px', padding: 0, borderRadius: '50%', fontSize: '40px' }}
               title="Nghe câu hỏi"
+              aria-label="Nghe câu hỏi"
             >
               🔊
             </button>
@@ -349,7 +372,8 @@ export default function QuizLesson() {
                     border: `3px solid ${borderColor}`,
                     boxShadow: `0 6px 0 ${shadowColor}`,
                     borderRadius: '24px',
-                    padding: '16px',
+                    minHeight: '120px',
+                    padding: '24px 16px',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -361,42 +385,14 @@ export default function QuizLesson() {
                 >
                   <div style={{
                     width: '100%',
-                    height: '210px',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    marginBottom: '12px',
-                    background: 'linear-gradient(145deg, #F8FBFF 0%, #EEF6FF 100%)',
-                    border: '1px solid #DBEAFE',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '10px'
-                  }}>
-                    <img
-                      src={getVocabularyDisplayImage(ans.answer_text, ans.media_url, ans.meaning_vi)}
-                      alt={ans.answer_text}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        objectPosition: 'center',
-                        display: 'block',
-                        filter: 'drop-shadow(0 8px 8px rgba(30, 64, 175, 0.14))'
-                      }}
-                    />
-                  </div>
-                  <div style={{
                     fontFamily: 'Fredoka, sans-serif',
-                    fontSize: '26px',
-                    fontWeight: 700,
-                    color: '#1E293B'
+                    fontSize: '25px',
+                    fontWeight: 800,
+                    color: '#1E293B',
+                    textAlign: 'center',
+                    marginBottom: 0
                   }}>
                     <div>{ans.answer_text}</div>
-                    {ans.meaning_vi && (
-                      <div style={{ fontSize: '17px', color: '#2563EB', marginTop: '4px' }}>
-                        {ans.meaning_vi}
-                      </div>
-                    )}
                   </div>
                 </div>
               );
@@ -446,9 +442,28 @@ export default function QuizLesson() {
               <button
                 onClick={handleNextQuestion}
                 className={`btn-kid ${selectedAnswer && isCorrectAnswer(selectedAnswer) ? 'btn-primary' : 'btn-danger'}`}
-                style={{ padding: '14px 30px', fontSize: '18px' }}
+                aria-label={currentIndex === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}
+                title={currentIndex === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}
+                style={currentIndex === questions.length - 1
+                  ? { padding: '14px 30px', fontSize: '18px' }
+                  : { width: '86px', height: '86px', padding: 0, borderRadius: '50%', fontSize: 0, lineHeight: 1 }}
               >
-                {currentIndex === questions.length - 1 ? 'Xem Kết Quả 🏆' : 'Câu Tiếp Theo →'}
+                {currentIndex === questions.length - 1 ? 'Xem Kết Quả 🏆' : (
+                  <span
+                    aria-hidden="true"
+                    style={{ display: 'inline-flex', alignItems: 'center', width: '60px', height: '28px' }}
+                  >
+                    <span style={{ width: '41px', height: '4px', backgroundColor: '#FFFFFF', borderRadius: '999px' }} />
+                    <span style={{
+                      width: 0,
+                      height: 0,
+                      borderTop: '13px solid transparent',
+                      borderBottom: '13px solid transparent',
+                      borderLeft: '19px solid #FFFFFF',
+                      marginLeft: '-1px'
+                    }} />
+                  </span>
+                )}
               </button>
             </div>
           )}

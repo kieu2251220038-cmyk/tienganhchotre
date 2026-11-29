@@ -31,45 +31,11 @@ const AGE5_EMOJIS: Record<string, string> = {
   Happy: '😀', Sad: '😢', Angry: '😠', Tired: '😴'
 };
 
-const AGE6_SENTENCES: Record<string, string> = {
-  Hello: 'Hello, my name is Anna.',
-  Goodbye: 'Goodbye, see you soon.',
-  'Good morning': 'Good morning, teacher.',
-  'Good afternoon': 'Good afternoon, teacher.',
-  Name: 'My name is Anna.',
-  Age: 'I am six years old.',
-  Six: 'I am six years old.',
-  Friend: 'This is my friend.',
-  Pencil: 'This is my pencil.',
-  Notebook: 'I have a blue notebook.',
-  Ruler: 'This is my ruler.',
-  Eraser: 'This is my eraser.',
-  What: 'What is this?',
-  Color: 'What color is it?',
-  This: 'This is a book.',
-  That: 'That is a school bag.'
-};
-
 const AGE6_EMOJIS: Record<string, string> = {
   Hello: '👋', Goodbye: '👋', 'Good morning': '🌞', 'Good afternoon': '🌤️',
   Name: '🙋', Age: '🎂', Six: '6️⃣', Friend: '🧒',
   Pencil: '✏️', Notebook: '📓', Ruler: '📏', Eraser: '🧽',
   What: '❓', Color: '🎨', This: '📘', That: '🎒'
-};
-
-const AGE7_SENTENCES: Record<string, string> = {
-  'Wake up': 'I wake up at seven.',
-  'Brush teeth': 'I brush my teeth every morning.',
-  'Eat breakfast': 'I eat breakfast in the morning.',
-  'Go to school': 'I go to school every day.',
-  Sunny: 'It is sunny today.',
-  Rainy: 'It is rainy today.',
-  Cloudy: 'It is cloudy today.',
-  Windy: 'It is windy today.',
-  Milk: 'I would like some milk.',
-  Bread: 'I eat bread for breakfast.',
-  Rice: 'I like rice.',
-  Egg: 'I would like an egg.'
 };
 
 const AGE7_MEANINGS: Record<string, string> = {
@@ -91,17 +57,6 @@ const AGE7_EMOJIS: Record<string, string> = {
   'Wake up': '⏰', 'Brush teeth': '🪥', 'Eat breakfast': '🍳', 'Go to school': '🎒',
   Sunny: '☀️', Rainy: '🌧️', Cloudy: '☁️', Windy: '🌬️',
   Milk: '🥛', Bread: '🍞', Rice: '🍚', Egg: '🥚'
-};
-
-const AGE8_SENTENCES: Record<string, string> = {
-  Teacher: 'A teacher helps children learn.',
-  Doctor: 'A doctor helps sick people.',
-  Farmer: 'A farmer grows food.',
-  Pilot: 'A pilot flies an airplane.',
-  Tree: 'The tree is tall and green.',
-  River: 'The river flows through the forest.',
-  Mountain: 'The mountain is high.',
-  Forest: 'Many animals live in the forest.'
 };
 
 const AGE8_MEANINGS: Record<string, string> = {
@@ -199,11 +154,11 @@ export default function SpeakingAI() {
               : isAge3
               ? label
               : isAge6
-              ? AGE6_SENTENCES[label] || `This is my ${rawWord.toLowerCase()}.`
-              : isAge7
-              ? AGE7_SENTENCES[label] || `I like ${rawWord.toLowerCase()}.`
-              : isAge8
-              ? AGE8_SENTENCES[label] || `The ${rawWord.toLowerCase()} is important.`
+              ? label
+    : isAge7
+    ? label
+    : isAge8
+    ? label
               : rawWord.toUpperCase(),
             meaning_vi: isAge3
               ? /^[A-Z]$/i.test(rawWord)
@@ -224,7 +179,7 @@ export default function SpeakingAI() {
               : isAge8
               ? AGE8_EMOJIS[label] || '🌍'
               : rawWord.toUpperCase(),
-            image: getVocabularyDisplayImage(rawWord, vocabulary.image_url, vocabulary.meaning_vi)
+            image: getVocabularyDisplayImage(rawWord, vocabulary.image_url, vocabulary.meaning_vi, isAge7 ? 'age7' : undefined)
           };
         })
         .filter((item): item is WordItem => item !== null);
@@ -260,8 +215,10 @@ export default function SpeakingAI() {
     ? `từ "${currentItem.word}"`
     : isAge5
     ? `từ "${currentItem.word}"`
-    : isAge6 || isAge7 || isAge8
-    ? `câu "${currentItem.word}"`
+    : isAge6
+    ? `từ "${currentItem.word}"`
+    : isAge7 || isAge8
+    ? `từ "${currentItem.word}"`
     : `từ ${currentItem.word}`;
 
   const handleListenSample = () => {
@@ -760,7 +717,7 @@ export default function SpeakingAI() {
               : isAge5
               ? '💬 Luyện nói từ vựng'
               : isAge6
-              ? '👋 Luyện giao tiếp và hỏi đáp'
+              ? '🗣️ Luyện nói từ vựng'
               : isAge7
               ? '📖 Đọc và nói về cuộc sống hằng ngày'
               : isAge8
@@ -851,7 +808,7 @@ export default function SpeakingAI() {
             : isAge5
             ? `💬 Bé hãy nói từ: “${currentItem.word}”`
             : isAge6
-            ? `🗣️ Bé hãy nói câu hoặc câu hỏi: “${currentItem.word}”`
+            ? `🗣️ Bé hãy nói từ vựng: “${currentItem.word}”`
             : isAge7
             ? `📖 Bé hãy đọc và nói câu: “${currentItem.word}”`
             : isAge8

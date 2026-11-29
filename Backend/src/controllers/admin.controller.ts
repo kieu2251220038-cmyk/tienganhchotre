@@ -535,13 +535,15 @@ export const deleteAdminVocabulary = async (req: Request, res: Response): Promis
 export const getAdminQuizQuestions = async (req: Request, res: Response): Promise<void> => {
     try {
         const [questions]: any = await pool.query(`
-            SELECT q.*, l.title as lesson_title
+            SELECT q.*, m_q.file_url as media_url, l.title as lesson_title
             FROM questions q
+            LEFT JOIN media_assets m_q ON q.media_id = m_q.id
             LEFT JOIN lessons l ON q.lesson_id = l.id
             ORDER BY q.id DESC
         `);
 
         for (const q of questions) {
+            q.media_url = toPublicMediaUrl(req, q.media_url);
             const [answers]: any = await pool.query(
                 'SELECT a.*, m.file_url as media_url FROM answers a LEFT JOIN media_assets m ON a.media_id = m.id WHERE a.question_id = ? ORDER BY a.id ASC',
                 [q.id]
@@ -572,7 +574,7 @@ const validateQuizQuestionPayload = (body: Record<string, any>): string | null =
 };
 
 export const createAdminQuizQuestion = async (req: Request, res: Response): Promise<void> => {
-    const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, answers = [] } = req.body;
+    const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, media_id = null, image_data, answers = [] } = req.body;
     const validationMessage = validateQuizQuestionPayload(req.body);
     if (validationMessage) {
         res.status(400).json({ message: validationMessage });
@@ -584,9 +586,13 @@ export const createAdminQuizQuestion = async (req: Request, res: Response): Prom
             res.status(400).json({ message: 'Câu hỏi chỉ được gắn vào bài học loại QUIZ.' });
             return;
         }
+        const questionMediaId = await resolveQuizAnswerMediaId(
+            { media_id, image_data },
+            `Quiz ${question_text}`
+        );
         const [qRes]: any = await pool.query(
-            'INSERT INTO questions (lesson_id, question_type, question_text, points) VALUES (?, ?, ?, ?)',
-            [lesson_id, question_type, question_text, points]
+            'INSERT INTO questions (lesson_id, question_type, question_text, media_id, points) VALUES (?, ?, ?, ?, ?)',
+            [lesson_id, question_type, question_text, questionMediaId, points]
         );
         const questionId = qRes.insertId;
 
@@ -619,7 +625,7 @@ export const createAdminQuizQuestion = async (req: Request, res: Response): Prom
 
 export const updateAdminQuizQuestion = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
-    const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, answers = [] } = req.body;
+    const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, media_id, image_data, answers = [] } = req.body;
     const validationMessage = validateQuizQuestionPayload(req.body);
     if (validationMessage) {
         res.status(400).json({ message: validationMessage });
@@ -636,16 +642,26 @@ export const updateAdminQuizQuestion = async (req: Request, res: Response): Prom
             return;
         }
 
-        const [questions]: any = await connection.query('SELECT id, lesson_id FROM questions WHERE id = ? LIMIT 1', [id]);
+        const [questions]: any = await connection.query('SELECT id, lesson_id, media_id FROM questions WHERE id = ? LIMIT 1', [id]);
         if (questions.length === 0) {
             await connection.rollback();
             res.status(404).json({ message: 'Không tìm thấy câu hỏi Quiz cần sửa.' });
             return;
         }
 
+        const questionMediaId = await resolveQuizAnswerMediaId(
+            {
+                image_data,
+                media_id: typeof image_data === 'string' && image_data.trim()
+                    ? null
+                    : (media_id === undefined ? questions[0].media_id : media_id)
+            },
+            `Quiz ${question_text}`,
+            connection
+        );
         await connection.query(
-            'UPDATE questions SET lesson_id = ?, question_type = ?, question_text = ?, points = ? WHERE id = ?',
-            [lesson_id, question_type, question_text.trim(), Number(points) || 10, id]
+            'UPDATE questions SET lesson_id = ?, question_type = ?, question_text = ?, media_id = ?, points = ? WHERE id = ?',
+            [lesson_id, question_type, question_text.trim(), questionMediaId, Number(points) || 10, id]
         );
         await connection.query('DELETE FROM answers WHERE question_id = ?', [id]);
         for (const answer of answers) {

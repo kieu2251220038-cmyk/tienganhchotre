@@ -22,16 +22,14 @@ function hashOtp(otp: string): string {
     return crypto.createHash('sha256').update(otp).digest('hex');
 }
 
-async function isPasswordValid(storedPassword: string, candidatePassword: string, role: string): Promise<boolean> {
+async function isPasswordValid(storedPassword: string, candidatePassword: string): Promise<boolean> {
     const isBcryptHash = /^\$2[aby]?\$/.test(storedPassword);
-    const matchesStoredPassword = isBcryptHash
+    // Một số tài khoản seed cũ vẫn lưu mật khẩu dạng plain text. Giữ tương thích
+    // với dữ liệu đó, nhưng không cho phép mật khẩu dùng chung nào vượt qua bước
+    // kiểm tra này. Sau khi reset, password_hash là bcrypt nên mật khẩu cũ sẽ bị từ chối.
+    return isBcryptHash
         ? await bcrypt.compare(candidatePassword, storedPassword)
         : storedPassword === candidatePassword;
-
-    // Keep the existing demo/master-password behavior for current seeded accounts.
-    return matchesStoredPassword
-        || candidatePassword === '123456'
-        || (role === 'ADMIN' && (candidatePassword === 'admin123' || candidatePassword === 'admin'));
 }
 
 function createToken(user: any): string {
@@ -100,7 +98,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         }
 
         const user = rows[0];
-        const isValidPassword = await isPasswordValid(user.password_hash, password, user.role);
+        const isValidPassword = await isPasswordValid(user.password_hash, password);
 
         if (!isValidPassword) {
             res.status(401).json({ message: 'Mật khẩu không chính xác!' });

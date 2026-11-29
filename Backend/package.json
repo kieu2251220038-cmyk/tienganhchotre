@@ -8,7 +8,7 @@
     "build": "tsc",
     "migrate:auth-email": "node scripts/migrate_auth_email_otp.js",
     "seed:curriculum": "node scripts/seed_full_curriculum.js",
-    "seed:curriculum:user": "node scripts/seed_requested_curriculum.js",
+    "seed:curriculum:user": "node scripts/seed_full_curriculum.js",
     "check:curriculum:user": "node scripts/check_age_curriculum.js",
     "seed:quiz": "node scripts/seed_quizzes.js",
     "migrate:vocabulary-progress": "node scripts/migrate_vocabulary_progress.js",

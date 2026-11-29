@@ -11,10 +11,10 @@ type GameForm = MiniGamePayload;
 
 const GAME_TYPES: Array<{ value: MiniGameType; icon: string; label: string }> = [
   { value: 'MATCHING_PAIRS', icon: '🧩', label: 'Nối từ và tranh' },
-  { value: 'MEMORY_CARDS', icon: '🃏', label: 'Lật thẻ tìm cặp' },
+  { value: 'MEMORY_CARDS', icon: '🃏', label: 'Lật thẻ ghép tranh với nghĩa' },
   { value: 'LISTEN_AND_PICK', icon: '🎧', label: 'Nghe và chọn tranh' },
   { value: 'COUNT_OBJECTS', icon: '🔢', label: 'Đếm số đồ vật trong ảnh' },
-  { value: 'ORDER_SENTENCE', icon: '🧩', label: 'Sắp xếp câu ngắn' }
+  { value: 'ORDER_SENTENCE', icon: '🔤', label: 'Sắp xếp chữ cái theo hình' }
 ];
 
 const emptyForm = (topicId = 0): GameForm => ({

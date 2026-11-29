@@ -24,47 +24,40 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
         const ageMilestones: Record<string, { stage: string; summary: string; cefr: string; coreFocus: string[] }> = {
             '3': {
                 stage: 'Làm quen tiếng Anh (Nursery)',
-                summary: 'Nghe, nhận biết và bắt chước âm thanh tiếng Anh qua bảng chữ cái, màu sắc, con vật, trái cây, bài hát và vận động.',
+                summary: 'Làm quen và phát âm 26 chữ cái tiếng Anh A-Z qua hình ảnh, âm thanh và trò chơi nhận biết.',
                 cefr: 'Pre-A1 Early Explorer',
-                coreFocus: ['Alphabet - Bảng chữ cái A-Z', 'Letter Sounds - Âm chữ cái', 'Basic Colors, Animals & Fruits', 'Songs & Actions - Nghe và vận động']
+                coreFocus: ['Chữ cái A-Z', 'Letter Sounds - Âm chữ cái', 'Nhận biết mặt chữ qua hình ảnh', 'Nghe và bắt chước phát âm']
             },
             '4': {
                 stage: 'Mầm Non Nhỡ (Pre-Kindergarten)',
-                summary: 'Tập đếm số 1 đến 10, phân biệt hình khối kỳ diệu, gọi tên đồ chơi và trái cây quen thuộc mỗi ngày.',
+                summary: 'Nhận biết và gọi tên màu sắc, con vật quen thuộc qua tranh ảnh, âm thanh và trò chơi ghép đôi.',
                 cefr: 'Pre-A1 Wonder Kid',
-                coreFocus: ['Tập đếm số 1 - 10 (Numbers)', 'Hình khối (Shapes: Circle, Square, Star...)', 'Hoa quả tươi (Fruits)', 'Đồ chơi bé thích (Toys)']
+                coreFocus: ['Màu sắc (Colors)', 'Con vật (Animals)', 'Nghe và chọn từ', 'Ghép từ với hình']
             },
             '5': {
                 stage: 'Mầm Non Lớn (Kindergarten)',
-                summary: 'Mở rộng thế giới xung quanh: Gọi tên thành viên gia đình, bộ phận cơ thể, nhận diện cảm xúc vui/buồn và trang phục thường ngày.',
+                summary: 'Mở rộng vốn từ về trái cây, đồ chơi và gia đình qua hình ảnh, nghe nói và ghi nhớ từ vựng.',
                 cefr: 'Pre-A1 Young Communicator',
-                coreFocus: ['Gia đình thân yêu (My Family)', 'Bộ phận cơ thể (My Body)', 'Cảm xúc của bé (Feelings)', 'Trang phục & Quần áo (Clothes)']
+                coreFocus: ['Trái cây (Fruits)', 'Đồ chơi (Toys)', 'Gia đình (Family)', 'Nghe và nói từ vựng']
             },
             '6': {
                 stage: 'Tiền Tiểu Học (Prep Grade 1)',
-                summary: 'Chuẩn bị hành trang vào Lớp 1: Tự tin chào hỏi giới thiệu bản thân, dụng cụ học tập trong cặp sách và các động từ hành động.',
+                summary: 'Củng cố số đếm 1-5, bộ phận cơ thể và đồ ăn bằng từ vựng, hình ảnh và phát âm tiếng Anh.',
                 cefr: 'A1 Starter Level 1',
-                coreFocus: ['Trường học & Đồ dùng học tập (School & Classroom)', 'Chào hỏi & Giới thiệu bản thân (Greetings & Intro)', 'Hành động vận động (Action Verbs)', 'Ghép từ thành cụm ngắn']
+                coreFocus: ['Số đếm 1-5 (Numbers)', 'Bộ phận cơ thể (Body)', 'Đồ ăn (Food)', 'Xếp chữ cái theo hình']
             },
             '7': {
                 stage: 'Tiểu Học Lớp 2 (Primary Grade 2)',
-                summary: 'Phát triển phản xạ giao tiếp tự nhiên: Mô tả thời tiết 4 mùa, gọi tên món ăn yêu thích, hỏi đáp giờ giấc và nghe kể chuyện tranh ngắn.',
+                summary: 'Mở rộng số đếm 1-10, phương tiện giao thông và đồ dùng học tập qua nghe, nhìn, đọc từ và trò chơi.',
                 cefr: 'A1 Starter Level 2',
-                coreFocus: ['Thời tiết & 4 Mùa (Weather & Seasons)', 'Món ăn & Đồ uống (Food & Drinks)', 'Thói quen mỗi ngày & Giờ giấc (Daily Routine)', 'Hội thoại & Kể chuyện ngắn']
+                coreFocus: ['Số đếm 1-10 (Numbers)', 'Phương tiện giao thông (Transport)', 'Đồ dùng học tập (School Supplies)', 'Xếp chữ cái theo hình']
             },
             '8': {
                 stage: 'Tiểu Học Lớp 3 (Primary Grade 3)',
-                summary: 'Bứt phá kỹ năng đọc hiểu và tư duy ngôn ngữ: Nói về ước mơ nghề nghiệp, khám phá thiên nhiên khoa học, đọc hiểu đoạn văn và viết câu hoàn chỉnh.',
+                summary: 'Ôn tập từ vựng, nhận biết đồ vật trong nhà và luyện sắp xếp chữ cái thành từ tiếng Anh qua hình ảnh.',
                 cefr: 'A1+ Explorer Mover',
-                coreFocus: ['Ước mơ nghề nghiệp tương lai (Future Jobs)', 'Thiên nhiên & Khoa học vũ trụ (Nature & Science)', 'Đọc hiểu đoạn văn 4-6 câu (Reading Comprehension)', 'Ghép câu hoàn chỉnh (Simple Sentence Writing)']
+                coreFocus: ['Ôn tập từ vựng (Vocabulary Review)', 'Đồ vật trong nhà (Household Items)', 'Sắp xếp chữ cái (Spelling)', 'Nghe và phát âm từ']
             }
-        };
-
-        ageMilestones['3'] = {
-            stage: 'Làm quen chữ cái (Nursery)',
-            summary: 'Trẻ nhận diện 26 chữ cái qua 3 chặng lớn; học xong từng chặng sẽ được chơi trò chọn chữ và lật thẻ.',
-            cefr: 'Pre-A1 Early Explorer',
-            coreFocus: ['Chặng 1: Chữ A-J', 'Chặng 2: Chữ K-T', 'Chặng 3: Chữ U-Z']
         };
 
         const roadmapData = [];

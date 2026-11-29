@@ -71,12 +71,12 @@ export default function Curriculum() {
 
   const ageBadges = [
     { key: 'all', label: 'Tất Cả Độ Tuổi', icon: '🌟' },
-    { key: '3', label: '3 Tuổi (A-Z, âm chữ cái & từ vựng)', icon: '🐣' },
-    { key: '4', label: '4 Tuổi (Số đếm & Hình khối)', icon: '🐥' },
-    { key: '5', label: '5 Tuổi (Gia đình & Cơ thể)', icon: '🐼' },
-    { key: '6', label: '6 Tuổi (Chuẩn bị vào Lớp 1)', icon: '🦊' },
-    { key: '7', label: '7 Tuổi (Sinh hoạt, thời tiết & đồ ăn)', icon: '🦁' },
-    { key: '8', label: '8 Tuổi (Nghề nghiệp & Thiên nhiên)', icon: '🚀' },
+    { key: '3', label: '3 Tuổi (3 chặng chữ cái A-Z)', icon: '🐣' },
+    { key: '4', label: '4 Tuổi (2 chặng màu & con vật)', icon: '🐥' },
+    { key: '5', label: '5 Tuổi (Trái cây, đồ chơi & gia đình)', icon: '🐼' },
+    { key: '6', label: '6 Tuổi (Số 1-5, cơ thể & đồ ăn)', icon: '🦊' },
+    { key: '7', label: '7 Tuổi (Số 1-10, giao thông & học tập)', icon: '🦁' },
+    { key: '8', label: '8 Tuổi (Ôn tập, đồ vật & xếp chữ)', icon: '🚀' },
   ];
 
   const typeBadges = [
@@ -128,7 +128,7 @@ export default function Curriculum() {
             </h1>
 
             <p style={{ fontSize: '16px', color: '#047857', fontWeight: 600, lineHeight: 1.6, marginBottom: '20px' }}>
-              Chương trình chuẩn hóa khoa học theo 6 độ tuổi: <strong>3 tuổi học bảng chữ cái A-B-C</strong>, <strong>4 tuổi học số đếm 1-10 & hình khối</strong>, <strong>5 tuổi học gia đình & cơ thể</strong>, <strong>6 tuổi học trường học & câu ngắn</strong>, <strong>7 tuổi học thời tiết & hội thoại</strong>, <strong>8 tuổi học đọc hiểu & viết câu</strong>. Toàn bộ bài học được kiểm định bởi <strong>Chuyên gia giáo dục</strong>!
+              Chương trình chuẩn hóa khoa học theo 6 độ tuổi: <strong>3 tuổi học chữ cái A-Z qua 3 chặng</strong>, <strong>4 tuổi học màu sắc & con vật qua 2 chặng</strong>, <strong>5 tuổi học trái cây, đồ chơi & gia đình</strong>, <strong>6 tuổi học số 1-5, cơ thể & đồ ăn</strong>, <strong>7 tuổi học số 1-10, giao thông & đồ dùng học tập</strong>, <strong>8 tuổi ôn tập, học đồ vật trong nhà & xếp chữ cái</strong>. Toàn bộ bài học được kiểm định bởi <strong>Chuyên gia giáo dục</strong>!
             </p>
 
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>

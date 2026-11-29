@@ -16,7 +16,7 @@ interface GameWord {
   word: string;
   meaning: string;
   image: string;
-  hasUploadedImage?: boolean;
+  hasImage?: boolean;
 }
 
 interface GameTopic {
@@ -288,6 +288,7 @@ const withChildFriendlyImages = (topics: GameTopic[]): GameTopic[] => topics.map
 
 const CHILD_FRIENDLY_GAME_TOPICS = withChildFriendlyImages(GAME_TOPICS);
 
+/* Legacy sentence banks are kept as documentation for older game data.
 const SENTENCE_BANK: Record<string, string[]> = {
   greetings: ['Hello, my name is Anna.', 'Good morning, teacher.', 'Nice to meet you.', 'Goodbye, see you soon.'],
   'about me': ['My name is Anna.', 'I am six years old.', 'I like English.', 'This is my friend.'],
@@ -338,19 +339,20 @@ const SENTENCE_TRANSLATIONS: Record<string, string> = {
   'The mountain is high.': 'Ngọn núi rất cao.',
   'Many animals live in the forest.': 'Nhiều con vật sống trong khu rừng.'
 };
+*/
 
-const buildSentenceQuestion = (topic: GameTopic, word: GameWord, seed: number): SentenceQuestion => {
-  const normalizedTopic = topic.name.toLowerCase();
-  const normalizedWord = word.word.trim().toLowerCase();
-  const bankKey = Object.keys(SENTENCE_BANK).find((key) => normalizedTopic.includes(key)) || 'greetings';
-  const sentenceBank = SENTENCE_BANK[bankKey] || SENTENCE_BANK.greetings;
-  const sentence = sentenceBank.find((candidate) => candidate.toLowerCase().includes(normalizedWord)) || `This is ${word.word}.`;
-  const translation = SENTENCE_TRANSLATIONS[sentence] || `Đây là ${word.meaning}.`;
-  const tokens = sentence.split(' ').map((text, index) => ({ id: `${seed}-${index}-${text}`, text }));
+const buildSpellingQuestion = (_topic: GameTopic, word: GameWord, seed: number): SentenceQuestion => {
+  // ORDER_SENTENCE is kept as the backend-compatible game type. The child-facing
+  // activity is now picture-based spelling, so it works for every vocabulary topic.
+  const normalizedWord = word.word.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const tokens = Array.from(normalizedWord).map((text, index) => ({
+    id: `${seed}-${index}-${text}`,
+    text
+  }));
 
   return {
-    sentence,
-    translation,
+    word: normalizedWord,
+    image: word.image,
     tokens,
     shuffledTokens: shuffle(tokens)
   };
@@ -369,7 +371,7 @@ interface MatchItem {
 interface MemoryCard {
   uid: string;
   pairId: number;
-  type: 'WORD' | 'IMAGE';
+  type: 'WORD' | 'IMAGE' | 'MEANING';
   text?: string;
   meaning?: string;
   image?: string;
@@ -389,8 +391,8 @@ interface SentenceToken {
 }
 
 interface SentenceQuestion {
-  sentence: string;
-  translation: string;
+  word: string;
+  image: string;
   tokens: SentenceToken[];
   shuffledTokens: SentenceToken[];
 }
@@ -477,14 +479,20 @@ export default function MiniGame() {
   const [countQuestionIndex, setCountQuestionIndex] = useState<number>(0);
   const [countGameError, setCountGameError] = useState('');
 
-  // ================= 5. STATE GAME SẮP XẾP CÂU =================
+  // ================= 5. STATE GAME XẾP CHỮ THEO HÌNH =================
   const [sentenceQuestion, setSentenceQuestion] = useState<SentenceQuestion | null>(null);
   const [selectedSentenceTokens, setSelectedSentenceTokens] = useState<SentenceToken[]>([]);
   const [sentenceSuccessCount, setSentenceSuccessCount] = useState<number>(0);
   const [sentenceQueue, setSentenceQueue] = useState<SentenceQuestion[]>([]);
   const [sentenceQuestionIndex, setSentenceQuestionIndex] = useState<number>(0);
+  const [sentenceHint, setSentenceHint] = useState('');
 
   const activeTopic = gameTopics.find((t) => t.id === selectedTopicId) || gameTopics[0] || CHILD_FRIENDLY_GAME_TOPICS[0];
+  const isEarlyVisualGame = (topicId = selectedTopicId) => {
+    const game = gameConfigs.find((config) => String(config.id) === topicId);
+    return game?.age_group === '3' || game?.age_group === '4' || Number(game?.age_group) === 3 || Number(game?.age_group) === 4;
+  };
+  const matchCardHeight = isEarlyVisualGame() ? '168px' : '108px';
 
   useEffect(() => {
     const requestedGameId = Number(searchParams.get('gameId'));
@@ -525,21 +533,32 @@ export default function MiniGame() {
           const fallback = getFallbackTopic(game.topic_name);
           const bilingualContent = await miniGameService.getBilingualContent(game.id);
           const vocabularies = bilingualContent.vocabularies;
-          const words = vocabularies.map((vocabulary) => ({
-            id: vocabulary.id,
-            word: vocabulary.word,
-            meaning: vocabulary.meaning_vi,
-            image: getVocabularyDisplayImage(vocabulary.word, vocabulary.image_url, vocabulary.meaning_vi),
-            hasUploadedImage: Boolean(vocabulary.image_url?.trim())
-          }));
+          const earlyVisualGame = game.age_group === '3' || game.age_group === '4' || Number(game.age_group) === 3 || Number(game.age_group) === 4;
+          const words = vocabularies.map((vocabulary) => {
+            const image = getVocabularyDisplayImage(
+              vocabulary.word,
+              vocabulary.image_url,
+              vocabulary.meaning_vi,
+              Number(game.age_group) === 7 ? 'age7' : undefined
+            );
+            return {
+              id: vocabulary.id,
+              word: vocabulary.word,
+              meaning: vocabulary.meaning_vi,
+              image,
+              hasImage: Boolean(image)
+            };
+          });
           return {
             id: String(game.id),
-            name: game.topic_name,
+            name: earlyVisualGame
+              ? `${game.topic_name} · ${game.game_type === 'MATCHING_PAIRS' ? 'Nối từ và tranh' : 'Ghép tranh với nghĩa'}`
+              : game.topic_name,
             emoji: fallback.emoji,
             color: fallback.color,
             words: words.length > 0 ? words : fallback.words,
             hasVocabularyContent: words.length > 0,
-            missingImageWords: words.filter((word) => !word.hasUploadedImage).map((word) => word.word)
+            missingImageWords: words.filter((word) => !word.hasImage).map((word) => word.word)
           };
         }));
 
@@ -593,9 +612,19 @@ export default function MiniGame() {
       // Game lật thẻ dùng toàn bộ từ vựng của chủ đề; mỗi từ tạo một cặp chữ và hình.
       const selectedWords = shuffle(topic.words);
       const cards: MemoryCard[] = [];
+      const imageOnly = isEarlyVisualGame(topicId);
 
       selectedWords.forEach((w) => {
-        // Thẻ chữ
+        if (imageOnly) {
+          // Trẻ 3-4 tuổi ghép một tranh với nghĩa tương ứng, không ghép hai tranh giống nhau.
+          cards.push(
+            { uid: `img-${w.id}`, pairId: w.id, type: 'IMAGE', image: w.image, isFlipped: false, isMatched: false },
+            { uid: `meaning-${w.id}`, pairId: w.id, type: 'MEANING', text: w.word, meaning: w.meaning, isFlipped: false, isMatched: false }
+          );
+          return;
+        }
+
+        // Các độ tuổi còn lại giữ nguyên cặp thẻ chữ - thẻ hình.
         cards.push({
           uid: `w-${w.id}`,
           pairId: w.id,
@@ -605,7 +634,6 @@ export default function MiniGame() {
           isFlipped: false,
           isMatched: false
         });
-        // Thẻ hình
         cards.push({
           uid: `img-${w.id}`,
           pairId: w.id,
@@ -638,12 +666,13 @@ export default function MiniGame() {
       setCountSuccessCount(0);
       nextCountingQuestion(topic, 0, queue);
     } else if (mode === 'ORDER') {
-      // Tạo một câu hỏi cho từng từ vựng của bài học, sau đó xáo trộn thứ tự câu hỏi.
-      const queue = shuffle(topic.words.map((word, index) => buildSentenceQuestion(topic, word, index)));
+      // Tạo một lượt đánh vần cho từng từ vựng của bài học, sau đó xáo trộn câu hỏi.
+      const queue = shuffle(topic.words.map((word, index) => buildSpellingQuestion(topic, word, index)));
       setSentenceQueue(queue);
       setSentenceQuestionIndex(0);
       setSentenceSuccessCount(0);
       setSelectedSentenceTokens([]);
+      setSentenceHint('');
       nextSentenceQuestion(topic, 0, queue);
     } else if (mode === 'LISTEN') {
       // Game Nghe: xáo trộn toàn bộ từ vựng, mỗi câu dùng 1 từ trong hàng đợi này.
@@ -683,14 +712,15 @@ export default function MiniGame() {
       ? queueOverride
       : sentenceQueue.length > 0
         ? sentenceQueue
-        : shuffle(topic.words.map((word, index) => buildSentenceQuestion(topic, word, index)));
+        : shuffle(topic.words.map((word, index) => buildSpellingQuestion(topic, word, index)));
     const question = queue[nextIndex];
     if (!question) return;
 
     setSentenceQuestion(question);
     setSentenceQuestionIndex(nextIndex);
     setSelectedSentenceTokens([]);
-    scheduleBilingual(question.sentence, question.translation, 350);
+    setSentenceHint('');
+    scheduleBilingual(question.word, '', 350);
   };
 
   const nextListenQuestion = (topic: GameTopic, nextIndex = listenQuestionIndex + 1, queueOverride?: GameWord[]) => {
@@ -715,7 +745,7 @@ export default function MiniGame() {
     sounds.playClick();
     setSelectedWordId(id);
     const item = matchWords.find((i) => i.id === id);
-    if (item) void speakBilingual(item.word, item.meaning);
+    if (item) void speakBilingual(item.word, isEarlyVisualGame() ? '' : item.meaning);
     checkMatch(id, selectedImageId);
   };
 
@@ -763,7 +793,9 @@ export default function MiniGame() {
     if (card.isFlipped || card.isMatched || flippedCardIds.length >= 2) return;
 
     sounds.playClick();
-    if (card.type === 'WORD' && card.text) void speakBilingual(card.text, card.meaning || '');
+    if ((card.type === 'WORD' || card.type === 'MEANING') && card.text) {
+      void speakBilingual(card.text, isEarlyVisualGame() ? '' : card.meaning || '');
+    }
 
     const newCards = memoryCards.map((c) => (c.uid === card.uid ? { ...c, isFlipped: true } : c));
     setMemoryCards(newCards);
@@ -869,8 +901,8 @@ export default function MiniGame() {
     setSelectedSentenceTokens(nextTokens);
 
     if (nextTokens.length === sentenceQuestion.tokens.length) {
-      const answer = nextTokens.map((item) => item.text).join(' ');
-      if (answer === sentenceQuestion.sentence) {
+      const answer = nextTokens.map((item) => item.text).join('');
+      if (answer === sentenceQuestion.word) {
         sounds.playCorrect();
         celebrateCorrectAnswer();
         setScore((prev) => prev + 20);
@@ -887,9 +919,17 @@ export default function MiniGame() {
         }
       } else {
         sounds.playWrong();
-        setTimeout(() => setSelectedSentenceTokens([]), 700);
+        setSentenceHint(`Hint: Double-click a wrong letter above to put it back, then choose another letter.`);
+        void speakBilingual(sentenceQuestion.word, '');
       }
     }
+  };
+
+  const handleRemoveSentenceToken = (index: number) => {
+    if (!selectedSentenceTokens[index]) return;
+    sounds.playClick();
+    setSelectedSentenceTokens((tokens) => tokens.filter((_, tokenIndex) => tokenIndex !== index));
+    setSentenceHint('');
   };
 
   if (loadingGames) {
@@ -1110,20 +1150,25 @@ export default function MiniGame() {
                 fontWeight: 600,
                 color: '#065F46'
               }}>
-                👉 Bé hãy chạm vào <strong>1 Thẻ Từ Vựng</strong> bên trái rồi chọn <strong>1 Hình Ảnh</strong> tương ứng bên phải nhé!
+                {isEarlyVisualGame() ? (
+                  <>🖼️ Chạm vào từ rồi chọn đúng tranh nhé!</>
+                ) : (
+                  <>👉 Bé hãy chạm vào <strong>1 Thẻ Từ Vựng</strong> bên trái rồi chọn <strong>1 Hình Ảnh</strong> tương ứng bên phải nhé!</>
+                )}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 {/* Cột Từ Vựng */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <h3 style={{ fontSize: '19px', color: '#1E293B', textAlign: 'center', margin: 0, fontWeight: 800 }}>
-                    📖 Thẻ Từ Vựng
+                    {isEarlyVisualGame() ? 'Từ tiếng Anh' : '📖 Thẻ Từ Vựng'}
                   </h3>
                   {matchWords.map((item) => (
                     <div
                       key={item.id}
                       onClick={() => !item.matched && handleSelectWord(item.id)}
                       style={{
+                        height: matchCardHeight,
                         padding: '22px 20px',
                         backgroundColor: item.matched ? '#F1F5F9' : selectedWordId === item.id ? '#D1FAE5' : '#FFFFFF',
                         border: item.matched ? '2px dashed #CBD5E1' : selectedWordId === item.id ? '3px solid #10B981' : '2px solid #E2E8F0',
@@ -1161,7 +1206,7 @@ export default function MiniGame() {
                       key={item.id}
                       onClick={() => !item.matched && handleSelectImage(item.id)}
                       style={{
-                        height: '108px',
+                        height: matchCardHeight,
                         backgroundColor: item.matched ? '#F1F5F9' : selectedImageId === item.id ? '#D1FAE5' : '#FFFFFF',
                         border: item.matched ? '2px dashed #CBD5E1' : selectedImageId === item.id ? '3px solid #10B981' : '2px solid #E2E8F0',
                         borderRadius: '18px',
@@ -1179,7 +1224,7 @@ export default function MiniGame() {
                     >
                       <img
                         src={item.image}
-                        alt="Flashcard"
+                        alt={item.word}
                         style={{
                           width: '100%',
                           height: '100%',
@@ -1287,7 +1332,7 @@ export default function MiniGame() {
             </div>
           )}
 
-          {/* ========== CHẾ ĐỘ SẮP XẾP CÂU NGẮN ========== */}
+          {/* ========== CHẾ ĐỘ XẾP CHỮ THEO HÌNH ========== */}
           {currentMode === 'ORDER' && sentenceQuestion && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'center' }}>
               <div style={{
@@ -1303,42 +1348,91 @@ export default function MiniGame() {
                 fontWeight: 700,
                 color: '#5B21B6'
               }}>
-                🧩 Hãy chạm vào các từ để xếp thành câu đúng nhé!<br />
-                <span style={{ fontSize: '15px' }}>Nghe tiếng Anh rồi nghe nghĩa tiếng Việt bên dưới.</span><br />
-                <span style={{ fontSize: '15px' }}>Đã đúng: {sentenceSuccessCount}/{sentenceQueue.length || activeTopic.words.length} câu</span>
+                🔤 Look at the picture and spell the word.<br />
+                <span style={{ fontSize: '15px' }}>Listen to the English word and tap the letters in order.</span><br />
+                <span style={{ fontSize: '15px' }}>Correct: {sentenceSuccessCount}/{sentenceQueue.length || activeTopic.words.length}</span>
               </div>
 
               <div style={{
                 width: '100%',
                 maxWidth: '700px',
-                minHeight: '76px',
                 backgroundColor: '#FFFFFF',
-                border: '3px dashed #A78BFA',
+                border: '3px solid #A78BFA',
                 borderRadius: '20px',
-                padding: '16px',
+                padding: '20px',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                flexWrap: 'wrap',
-                gap: '8px'
+                gap: '12px',
+                boxShadow: '0 5px 0 #DDD6FE'
               }}>
-                {selectedSentenceTokens.length > 0 ? selectedSentenceTokens.map((token) => (
-                  <span key={token.id} style={{
-                    backgroundColor: '#EDE9FE',
-                    color: '#5B21B6',
-                    border: '2px solid #C4B5FD',
-                    borderRadius: '12px',
-                    padding: '8px 12px',
-                    fontFamily: 'Fredoka, sans-serif',
-                    fontWeight: 800,
-                    fontSize: '20px'
-                  }}>
-                    {token.text}
-                  </span>
-                )) : (
-                  <span style={{ color: '#94A3B8', fontWeight: 700 }}>Câu của bé sẽ hiện ở đây...</span>
-                )}
+                <img
+                  src={sentenceQuestion.image}
+                  alt={sentenceQuestion.word}
+                  style={{
+                    width: '220px',
+                    height: '170px',
+                    objectFit: 'contain',
+                    borderRadius: '16px',
+                    backgroundColor: '#F8FAFC',
+                    border: '2px solid #EDE9FE',
+                    filter: 'drop-shadow(0 8px 8px rgba(91, 33, 182, 0.12))'
+                  }}
+                />
               </div>
+
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+                maxWidth: '700px',
+                minHeight: '70px'
+              }}>
+                {sentenceQuestion.tokens.map((token, index) => {
+                  const selected = selectedSentenceTokens[index];
+                  return (
+                    <div key={token.id} style={{
+                      width: '54px',
+                      height: '58px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '14px',
+                      border: '3px dashed #A78BFA',
+                      backgroundColor: selected ? '#EDE9FE' : '#FFFFFF',
+                      color: '#5B21B6',
+                      fontFamily: 'Fredoka, sans-serif',
+                      fontSize: '28px',
+                      fontWeight: 900,
+                      cursor: selected ? 'pointer' : 'default'
+                    }}
+                      onDoubleClick={() => handleRemoveSentenceToken(index)}
+                      title={selected ? 'Double-click to put this letter back' : undefined}
+                    >
+                      {selected?.text || '_'}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {sentenceHint && (
+                <div role="status" style={{
+                  width: '100%',
+                  maxWidth: '620px',
+                  padding: '12px 16px',
+                  borderRadius: '14px',
+                  backgroundColor: '#FFF7ED',
+                  border: '2px solid #FDBA74',
+                  color: '#9A3412',
+                  textAlign: 'center',
+                  fontFamily: 'Fredoka, sans-serif',
+                  fontWeight: 800
+                }}>
+                  💡 {sentenceHint}
+                </div>
+              )}
 
               <div style={{
                 display: 'flex',
@@ -1356,8 +1450,10 @@ export default function MiniGame() {
                       onClick={() => handleSelectSentenceToken(token)}
                       disabled={isSelected}
                       className="btn-kid btn-primary"
+                      aria-label={`Letter ${token.text}`}
                       style={{
-                        fontSize: '21px',
+                        minWidth: '54px',
+                        fontSize: '25px',
                         padding: '12px 16px',
                         borderRadius: '16px',
                         opacity: isSelected ? 0.45 : 1,
@@ -1372,16 +1468,16 @@ export default function MiniGame() {
 
               <button
                 type="button"
-                onClick={() => { sounds.playClick(); setSelectedSentenceTokens([]); }}
+                onClick={() => { sounds.playClick(); setSelectedSentenceTokens([]); setSentenceHint(''); }}
                 className="btn-kid btn-outline"
                 style={{ fontSize: '14px', padding: '10px 22px' }}
               >
-                🔄 Xếp lại từ đầu
+                🔄 Start again
               </button>
             </div>
           )}
 
-          {/* ========== CHẾ ĐỘ 2: LẬT BÀI TÌM CẶP GIỐNG NHAU (MEMORY CARD) ========== */}
+          {/* ========== CHẾ ĐỘ 2: LẬT THẺ GHÉP TRANH VỚI NGHĨA ========== */}
           {currentMode === 'MEMORY' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{
@@ -1395,14 +1491,20 @@ export default function MiniGame() {
                 fontWeight: 600,
                 color: '#1E40AF'
               }}>
-                👉 Chạm vào 2 lá bài bất kỳ để lật. Tìm đúng <strong>1 thẻ chữ</strong> và <strong>1 thẻ hình</strong> khớp nhau nhé!<br />
-                <span style={{ fontSize: '14px' }}>Bé sẽ nghe từ tiếng Anh rồi nghe nghĩa tiếng Việt.</span>
+                {isEarlyVisualGame() ? (
+                  <>🖼️ Chạm vào 2 lá bài: 1 tranh và 1 nghĩa đúng nhé!</>
+                ) : (
+                  <>👉 Chạm vào 2 lá bài bất kỳ để lật. Tìm đúng <strong>1 thẻ chữ</strong> và <strong>1 thẻ hình</strong> khớp nhau nhé!<br />
+                    <span style={{ fontSize: '14px' }}>Bé sẽ nghe từ tiếng Anh rồi nghe nghĩa tiếng Việt.</span>
+                  </>
+                )}
               </div>
 
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '14px'
+                gridTemplateColumns: isEarlyVisualGame() ? 'repeat(auto-fit, minmax(190px, 1fr))' : 'repeat(4, 1fr)',
+                gap: isEarlyVisualGame() ? '10px' : '14px',
+                width: '100%'
               }}>
                 {memoryCards.map((card) => {
                   const isOpen = card.isFlipped || card.isMatched;
@@ -1412,7 +1514,7 @@ export default function MiniGame() {
                       key={card.uid}
                       onClick={() => handleFlipCard(card)}
                       style={{
-                        height: '170px',
+                        height: isEarlyVisualGame() ? '165px' : '170px',
                         borderRadius: '20px',
                         cursor: card.isMatched ? 'default' : 'pointer',
                         backgroundColor: card.isMatched ? '#DCFCE7' : isOpen ? '#FFFFFF' : '#3B82F6',
@@ -1429,14 +1531,14 @@ export default function MiniGame() {
                       }}
                     >
                       {isOpen ? (
-                        card.type === 'WORD' ? (
+                        card.type === 'WORD' || card.type === 'MEANING' ? (
                           <div style={{
                             fontFamily: 'Fredoka, sans-serif',
                             fontSize: '25px',
                             fontWeight: 800,
                             color: '#1E293B'
                           }}>
-                            {card.meaning}
+                            {card.meaning || card.text}
                           </div>
                         ) : (
                           <img

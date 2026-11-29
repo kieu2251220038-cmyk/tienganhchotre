@@ -35,6 +35,9 @@ export default function QuizManager() {
   // Form State for Question + 4 Answers
   const [lessonId, setLessonId] = useState(3);
   const [questionText, setQuestionText] = useState('');
+  const [questionMediaId, setQuestionMediaId] = useState<number | null>(null);
+  const [questionImageUrl, setQuestionImageUrl] = useState('');
+  const [questionImageData, setQuestionImageData] = useState('');
   const [points, setPoints] = useState(10);
   const [answers, setAnswers] = useState<QuizAnswerForm[]>(createEmptyAnswers());
 
@@ -60,6 +63,9 @@ export default function QuizManager() {
     setEditingQuestionId(null);
     setLessonId(quizLessons[0].id);
     setQuestionText('');
+    setQuestionMediaId(null);
+    setQuestionImageUrl('');
+    setQuestionImageData('');
     setPoints(10);
     setAnswers(createEmptyAnswers());
     setShowModal(true);
@@ -70,6 +76,9 @@ export default function QuizManager() {
     setEditingQuestionId(question.id);
     setLessonId(question.lesson_id);
     setQuestionText(question.question_text);
+    setQuestionMediaId(question.media_id || null);
+    setQuestionImageUrl(question.media_url || '');
+    setQuestionImageData('');
     setPoints(question.points);
     setAnswers(Array.from({ length: 4 }, (_, index) => ({
       answer_text: existingAnswers[index]?.answer_text || '',
@@ -138,6 +147,28 @@ export default function QuizManager() {
     reader.readAsDataURL(file);
   };
 
+  const handleQuestionImageChange = (file?: File) => {
+    if (!file) return;
+    if (!file.type.match(/^image\/(png|jpe?g|webp|gif)$/i)) {
+      setMessage('⚠️ Vui lòng chọn ảnh PNG, JPG, WEBP hoặc GIF.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage('⚠️ Ảnh không được vượt quá 5MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      setQuestionImageData(reader.result);
+      setQuestionImageUrl('');
+      setQuestionMediaId(null);
+      setMessage('');
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSelectCorrect = (index: number) => {
     const updated = answers.map((ans, i) => ({
       ...ans,
@@ -166,6 +197,8 @@ export default function QuizManager() {
         lesson_id: lessonId,
         question_text: questionText,
         points: Number(points),
+        media_id: questionMediaId,
+        image_data: questionImageData || undefined,
         answers: answers.map(({ answer_text, is_correct, media_id, image_data }) => ({
           answer_text,
           is_correct,
@@ -182,6 +215,9 @@ export default function QuizManager() {
       setMessage(editingQuestionId ? '✅ Đã cập nhật thứ tự đáp án đúng!' : '✅ Tạo câu hỏi Quiz và 4 đáp án thành công!');
       closeModal();
       setQuestionText('');
+      setQuestionMediaId(null);
+      setQuestionImageUrl('');
+      setQuestionImageData('');
       loadQuestions();
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {
@@ -305,6 +341,13 @@ export default function QuizManager() {
                 <h3 style={{ fontSize: '18px', color: '#0F172A', marginTop: '8px', margin: 0 }}>
                   {q.question_text}
                 </h3>
+                {q.media_url && (
+                  <img
+                    src={q.media_url}
+                    alt="Ảnh câu hỏi"
+                    style={{ width: '110px', height: '72px', objectFit: 'contain', borderRadius: '10px', border: '1px solid #DBEAFE', background: '#F8FAFC', marginTop: '10px' }}
+                  />
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -416,6 +459,27 @@ export default function QuizManager() {
                   onChange={(e) => setQuestionText(e.target.value)}
                   style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
                 />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                  Ảnh câu hỏi (không bắt buộc):
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={(e) => handleQuestionImageChange(e.target.files?.[0])}
+                    style={{ maxWidth: '230px', fontSize: '12px' }}
+                  />
+                  {(questionImageData || questionImageUrl) && (
+                    <img
+                      src={questionImageData || questionImageUrl}
+                      alt="Ảnh câu hỏi"
+                      style={{ width: '72px', height: '52px', objectFit: 'contain', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC' }}
+                    />
+                  )}
+                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
