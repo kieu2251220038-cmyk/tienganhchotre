@@ -73,7 +73,16 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
 
             // Lấy các topics của khóa học
             const [topics]: any = await pool.query(
-                'SELECT * FROM topics WHERE course_id = ? AND status = "PUBLISHED" ORDER BY sort_order ASC',
+                `SELECT * FROM topics
+                 WHERE course_id = ?
+                   AND status = "PUBLISHED"
+                   AND EXISTS (
+                       SELECT 1 FROM lessons l_topic
+                       WHERE l_topic.topic_id = topics.id
+                         AND l_topic.status = "PUBLISHED"
+                         AND l_topic.approval_status = "APPROVED"
+                   )
+                 ORDER BY sort_order ASC`,
                 [course.id]
             );
 
@@ -83,9 +92,11 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
                     `SELECT l.id, l.topic_id, l.title, l.lesson_type, l.difficulty, l.approval_status, l.target_age, l.learning_outcomes, l.sample_materials_url,
                             l.reviewed_at, u_rev.display_name as reviewer_name
                      FROM lessons l
+                     JOIN topics t ON t.id = l.topic_id
                      LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
                      LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
                      WHERE l.topic_id = ?
+                       AND t.status = "PUBLISHED"
                        AND l.status = "PUBLISHED"
                        AND l.approval_status = "APPROVED"
                         AND l.lesson_type <> "VIDEO"
@@ -150,9 +161,12 @@ export const searchMaterials = async (req: Request, res: Response): Promise<void
             JOIN topics t ON l.topic_id = t.id
             JOIN courses c ON t.course_id = c.id
             LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
+            LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
             WHERE l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
+              AND t.status = 'PUBLISHED'
               AND l.lesson_type <> 'VIDEO'
+              AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))
               AND (l.lesson_type <> 'QUIZ' OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))
         `;
 
@@ -218,9 +232,12 @@ export const getLessonPedagogyDetail = async (req: Request, res: Response): Prom
             JOIN topics t ON l.topic_id = t.id
             JOIN courses c ON t.course_id = c.id
             LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
+            LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
             WHERE l.id = ?
+              AND t.status = 'PUBLISHED'
               AND l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
+              AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))
               AND (l.lesson_type <> 'QUIZ' OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))
         `, [lessonId]);
 

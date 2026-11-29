@@ -12,10 +12,27 @@ function toPublicMediaUrl(req: Request, fileUrl: string | null | undefined): str
 export const getTopicsByCourse = async (req: Request, res: Response): Promise<void> => {
     const { courseId } = req.params;
     try {
-        let sql = 'SELECT * FROM topics WHERE status = "PUBLISHED" ORDER BY course_id ASC, sort_order ASC';
+        let sql = `SELECT * FROM topics
+                   WHERE status = "PUBLISHED"
+                     AND EXISTS (
+                         SELECT 1 FROM lessons l_topic
+                         WHERE l_topic.topic_id = topics.id
+                           AND l_topic.status = "PUBLISHED"
+                           AND l_topic.approval_status = "APPROVED"
+                     )
+                   ORDER BY course_id ASC, sort_order ASC`;
         let params: any[] = [];
         if (courseId && courseId !== 'all') {
-            sql = 'SELECT * FROM topics WHERE course_id = ? AND status = "PUBLISHED" ORDER BY sort_order ASC';
+            sql = `SELECT * FROM topics
+                   WHERE course_id = ?
+                     AND status = "PUBLISHED"
+                     AND EXISTS (
+                         SELECT 1 FROM lessons l_topic
+                         WHERE l_topic.topic_id = topics.id
+                           AND l_topic.status = "PUBLISHED"
+                           AND l_topic.approval_status = "APPROVED"
+                     )
+                   ORDER BY sort_order ASC`;
             params = [courseId];
         }
         const [topics] = await pool.query(sql, params);
@@ -38,6 +55,7 @@ export const getLessonsByTopic = async (req: Request, res: Response): Promise<vo
              LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
              LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
              WHERE l.topic_id = ?
+               AND t.status = "PUBLISHED"
                AND l.status = "PUBLISHED"
                AND l.approval_status = "APPROVED"
                AND l.lesson_type <> "VIDEO"
@@ -61,7 +79,18 @@ export const getVocabulariesByTopic = async (req: Request, res: Response): Promi
             `SELECT v.*, m.file_url AS image_url
              FROM vocabularies v
              LEFT JOIN media_assets m ON m.id = v.image_id
-             WHERE v.topic_id = ?`, 
+             WHERE v.topic_id = ?
+               AND EXISTS (
+                   SELECT 1 FROM topics t
+                   WHERE t.id = v.topic_id
+                     AND t.status = "PUBLISHED"
+                     AND EXISTS (
+                         SELECT 1 FROM lessons l_topic
+                         WHERE l_topic.topic_id = t.id
+                           AND l_topic.status = "PUBLISHED"
+                           AND l_topic.approval_status = "APPROVED"
+                     )
+               )`,
             [topicId]
         );
         res.status(200).json(vocabularies.map((v: any) => ({
@@ -86,6 +115,17 @@ export const getFlashcardsByTopic = async (req: Request, res: Response): Promise
              LEFT JOIN media_assets m_img ON m_img.id = v.image_id
              LEFT JOIN media_assets m_aud ON m_aud.id = v.audio_id
              WHERE v.topic_id = ?
+               AND EXISTS (
+                   SELECT 1 FROM topics t
+                   WHERE t.id = v.topic_id
+                     AND t.status = "PUBLISHED"
+                     AND EXISTS (
+                         SELECT 1 FROM lessons l_topic
+                         WHERE l_topic.topic_id = t.id
+                           AND l_topic.status = "PUBLISHED"
+                           AND l_topic.approval_status = "APPROVED"
+                     )
+               )
              ORDER BY v.id ASC`,
             [topicId]
         );
@@ -127,10 +167,13 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
              FROM lessons l
              JOIN topics t ON t.id = l.topic_id
              JOIN courses c ON c.id = t.course_id
+             LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
              LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
              WHERE l.id = ?
+               AND t.status = "PUBLISHED"
                AND l.status = "PUBLISHED"
                AND l.approval_status = "APPROVED"
+               AND (l.lesson_type <> "GAME" OR (mg.id IS NOT NULL AND mg.is_active = 1))
                AND (l.lesson_type <> "QUIZ" OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))`,
             [lessonId]
         );

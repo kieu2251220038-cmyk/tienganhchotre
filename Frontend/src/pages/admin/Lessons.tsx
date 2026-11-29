@@ -112,7 +112,7 @@ export default function Lessons() {
         sort_order: topics.length + 1,
         status: 'PUBLISHED'
       });
-      setMessage('✅ Đã thêm chủ đề mới thành công!');
+      setMessage('✅ Đã thêm chủ đề thành công! Chủ đề đang ở dạng bản nháp để chờ chuyên gia duyệt.');
       const updatedTopics = await adminService.getTopics();
       setTopics(updatedTopics);
       if (res?.id) {
@@ -335,6 +335,11 @@ export default function Lessons() {
                   {l.approval_status === 'APPROVED' && (
                     <div style={{ marginTop: '5px', fontSize: '11px', color: '#047857', fontWeight: 700 }}>
                       👩‍🏫 {l.reviewer_name || 'Chuyên gia giáo dục'}
+                    </div>
+                  )}
+                  {l.review_notes && (
+                    <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', backgroundColor: l.approval_status === 'REJECTED' ? '#FFF7ED' : '#F8FAFC', color: l.approval_status === 'REJECTED' ? '#9A3412' : '#475569', fontSize: '12px', lineHeight: 1.45, fontWeight: 600 }}>
+                      💬 {l.approval_status === 'REJECTED' ? 'Nội dung góp ý của chuyên gia:' : 'Ghi chú kiểm định:'} {l.review_notes}
                     </div>
                   )}
                 </td>

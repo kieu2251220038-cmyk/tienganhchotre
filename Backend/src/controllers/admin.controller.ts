@@ -740,13 +740,17 @@ export const getAdminTopics = async (req: Request, res: Response): Promise<void>
 };
 
 export const createAdminTopic = async (req: Request, res: Response): Promise<void> => {
-    const { course_id = 1, name, description = '', sort_order = 1, status = 'PUBLISHED' } = req.body;
+    const { course_id = 1, name, description = '', sort_order = 1 } = req.body;
     try {
         const [result]: any = await pool.query(
             'INSERT INTO topics (course_id, name, description, sort_order, status) VALUES (?, ?, ?, ?, ?)',
-            [course_id, name, description, sort_order, status]
+            [course_id, name, description, sort_order, 'DRAFT']
         );
-        res.status(201).json({ message: 'Tạo chủ đề mới thành công!', id: result.insertId });
+        res.status(201).json({
+            message: 'Tạo chủ đề thành công và đã lưu dạng bản nháp để chờ chuyên gia duyệt!',
+            id: result.insertId,
+            status: 'DRAFT'
+        });
     } catch (error) {
         console.error('Lỗi tạo chủ đề:', error);
         res.status(500).json({ message: 'Lỗi hệ thống khi tạo chủ đề' });
@@ -755,13 +759,23 @@ export const createAdminTopic = async (req: Request, res: Response): Promise<voi
 
 export const updateAdminTopic = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
-    const { course_id, name, description, sort_order, status } = req.body;
+    const { course_id, name, description, sort_order } = req.body;
     try {
         await pool.query(
-            'UPDATE topics SET course_id = ?, name = ?, description = ?, sort_order = ?, status = ? WHERE id = ?',
-            [course_id, name, description, sort_order, status, id]
+            'UPDATE topics SET course_id = ?, name = ?, description = ?, sort_order = ?, status = "DRAFT" WHERE id = ?',
+            [course_id, name, description, sort_order, id]
         );
-        res.status(200).json({ message: 'Cập nhật chủ đề thành công!' });
+        await pool.query(
+            `UPDATE lessons
+             SET status = "DRAFT", approval_status = "PENDING",
+                 reviewed_by = NULL, reviewed_at = NULL, review_notes = NULL
+             WHERE topic_id = ?`,
+            [id]
+        );
+        res.status(200).json({
+            message: 'Cập nhật chủ đề thành công và đã chuyển về bản nháp để chuyên gia duyệt lại!',
+            status: 'DRAFT'
+        });
     } catch (error) {
         console.error('Lỗi cập nhật chủ đề:', error);
         res.status(500).json({ message: 'Lỗi hệ thống khi cập nhật chủ đề' });

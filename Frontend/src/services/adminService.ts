@@ -43,6 +43,7 @@ export interface AdminLesson {
   status: 'DRAFT' | 'PUBLISHED';
   approval_status?: 'PENDING' | 'APPROVED' | 'REJECTED';
   reviewer_name?: string | null;
+  review_notes?: string | null;
   reviewed_at?: string | null;
   topic_name?: string;
   topic_sort_order?: number;

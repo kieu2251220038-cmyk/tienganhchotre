@@ -25,7 +25,7 @@ export default function TopicsManager() {
   const [courseId, setCourseId] = useState(0);
   const [description, setDescription] = useState('');
   const [sortOrder, setSortOrder] = useState(1);
-  const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED'>('PUBLISHED');
+  const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED'>('DRAFT');
 
   useEffect(() => {
     Promise.all([adminService.getTopics(), adminService.getCourses()])
@@ -45,7 +45,7 @@ export default function TopicsManager() {
     setCourseId(courses[0]?.id || 0);
     setDescription('');
     setSortOrder(topics.length + 1);
-    setStatus('PUBLISHED');
+    setStatus('DRAFT');
     setShowModal(true);
   };
 
@@ -77,10 +77,10 @@ export default function TopicsManager() {
 
       if (editingId) {
         await adminService.updateTopic(editingId, payload);
-        setMessage('✅ Cập nhật chủ đề thành công!');
+        setMessage('✅ Cập nhật chủ đề thành công! Chủ đề đã chuyển về bản nháp để chờ chuyên gia duyệt lại.');
       } else {
         await adminService.createTopic(payload);
-        setMessage('✅ Thêm chủ đề mới thành công!');
+        setMessage('✅ Thêm chủ đề thành công! Chủ đề đã được lưu dạng bản nháp để chờ chuyên gia duyệt.');
       }
 
       setShowModal(false);
@@ -418,8 +418,8 @@ export default function TopicsManager() {
                     onChange={(e) => setStatus(e.target.value as any)}
                     style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
                   >
-                    <option value="PUBLISHED">Xuất bản (Hiển thị cho bé)</option>
-                    <option value="DRAFT">Bản nháp (Ẩn)</option>
+                    <option value="DRAFT">Bản nháp (Chờ chuyên gia duyệt)</option>
+                    <option value="PUBLISHED">Đã được chuyên gia duyệt</option>
                   </select>
                 </div>
               </div>

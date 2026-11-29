@@ -86,7 +86,7 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
         }
 
         const [lessonRows]: any = await pool.query(
-            `SELECT id, lesson_type,
+            `SELECT id, topic_id, lesson_type, mini_game_id,
                     (SELECT COUNT(*) FROM questions q WHERE q.lesson_id = lessons.id) AS question_count
              FROM lessons
              WHERE id = ?`,
@@ -104,6 +104,13 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
             return;
         }
 
+        if (approval_status === 'APPROVED'
+            && lessonRows[0].lesson_type === 'GAME'
+            && !lessonRows[0].mini_game_id) {
+            res.status(400).json({ message: 'Mini game chưa được gắn cấu hình. Hãy hoàn thiện mini game trước khi duyệt.' });
+            return;
+        }
+
         // Cập nhật trạng thái duyệt bài và trạng thái phát hành trong CSDL
         const publishStatus = approval_status === 'APPROVED' ? 'PUBLISHED' : 'DRAFT';
         await pool.query(
@@ -115,6 +122,22 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
                  reviewed_at = NOW() 
              WHERE id = ?`,
             [approval_status, publishStatus, review_notes || null, reviewerId, id]
+        );
+
+        // Một chủ đề chỉ được phát hành khi có ít nhất một bài học thuộc chủ đề
+        // đã được chuyên gia duyệt. Nếu bài duyệt cuối cùng bị trả về, chủ đề
+        // cũng quay lại bản nháp để không xuất hiện ở giao diện của bé.
+        const [approvedLessons]: any = await pool.query(
+            `SELECT COUNT(*) AS approved_count
+             FROM lessons
+             WHERE topic_id = ?
+               AND status = 'PUBLISHED'
+               AND approval_status = 'APPROVED'`,
+            [lessonRows[0].topic_id]
+        );
+        await pool.query(
+            'UPDATE topics SET status = ? WHERE id = ?',
+            [Number(approvedLessons[0]?.approved_count || 0) > 0 ? 'PUBLISHED' : 'DRAFT', lessonRows[0].topic_id]
         );
 
         // Lấy lại thông tin bài học vừa cập nhật

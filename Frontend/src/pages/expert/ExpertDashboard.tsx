@@ -147,16 +147,16 @@ export default function ExpertDashboard() {
             <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('ALL'); setFilterAge('ALL'); }}>
               <span aria-hidden="true">▦</span><span>Tổng quan</span>
             </button>
-            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('ALL'); setFilterAge('ALL'); }}>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('ALL'); setFilterAge('ALL'); }} className={filterStatus === 'ALL' ? 'is-active' : undefined}>
               <span aria-hidden="true">▤</span><span>Tất cả bài học</span>
             </button>
-            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('PENDING'); setFilterAge('ALL'); }}>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('PENDING'); setFilterAge('ALL'); }} className={filterStatus === 'PENDING' ? 'is-active' : undefined}>
               <span aria-hidden="true">◷</span><span>Bài học cần duyệt</span>
             </button>
-            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('APPROVED'); setFilterAge('ALL'); }}>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('APPROVED'); setFilterAge('ALL'); }} className={filterStatus === 'APPROVED' ? 'is-active' : undefined}>
               <span aria-hidden="true">☑</span><span>Bài học đã duyệt</span>
             </button>
-            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('REJECTED'); setFilterAge('ALL'); }}>
+            <button type="button" onClick={() => { sounds.playClick(); setFilterStatus('REJECTED'); setFilterAge('ALL'); }} className={filterStatus === 'REJECTED' ? 'is-active' : undefined}>
               <span aria-hidden="true">✎</span><span>Bài học cần sửa</span>
             </button>
           </nav>
@@ -479,7 +479,7 @@ export default function ExpertDashboard() {
             gap: '14px'
           }}>
             {/* Lọc trạng thái */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="expert-status-filter" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '13px', fontWeight: 800, color: '#475569' }}>Trạng thái:</span>
               {[
                 { key: 'ALL', label: 'Tất cả bài học' },
@@ -864,12 +864,6 @@ export default function ExpertDashboard() {
                   <div style={{ color: '#0F172A', fontWeight: 800 }}>{lessonDetail.vocabularies.length} từ · {lessonDetail.questions.length} câu hỏi</div>
                 </div>
               </div>
-
-              {lessonDetail.lesson.sample_materials_url && (
-                <a href={lessonDetail.lesson.sample_materials_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '10px', color: '#059669', fontWeight: 700 }}>
-                  🔗 Mở tài liệu mẫu của bài học
-                </a>
-              )}
 
               {lessonDetail.lesson.lesson_type === 'GAME' && (
                 <div style={{ marginTop: '12px', padding: '14px', borderRadius: '14px', backgroundColor: '#ECFDF5', border: '1.5px solid #A7F3D0' }}>

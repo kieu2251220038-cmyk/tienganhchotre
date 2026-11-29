@@ -52,6 +52,7 @@ async function getChestProgress(connection: any, userId: number, ageGroup: numbe
          LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
          LEFT JOIN user_progress up ON up.user_id = ? AND up.lesson_id = l.id
          WHERE c.age_group = ?
+           AND t.status = 'PUBLISHED'
            AND l.status = 'PUBLISHED'
            AND l.approval_status = 'APPROVED'
            AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))

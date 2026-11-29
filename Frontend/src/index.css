@@ -1499,6 +1499,7 @@ h1, h2, h3, h4, h5, h6 {
 .expert-live-pill { padding: 8px 11px; border: 1px solid #d9f0e6; border-radius: 999px; background: #f2fbf7; color: #218862; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .expert-live-pill span { color: #40b685; font-size: 9px; vertical-align: 1px; }
 .expert-filters-card { border: 1px solid #e5e7ef !important; border-radius: 15px !important; box-shadow: 0 3px 12px rgba(44, 49, 85, .035); }
+.expert-status-filter { display: none !important; }
 .expert-lesson-list > div { border: 1px solid #e5e7ef !important; border-radius: 15px !important; box-shadow: 0 3px 12px rgba(44, 49, 85, .035) !important; }
 
 @media (max-width: 980px) {
@@ -1532,4 +1533,7 @@ h1, h2, h3, h4, h5, h6 {
   .expert-welcome { padding: 22px 18px !important; }
   .expert-list-heading { align-items: flex-start; flex-direction: column; }
   .expert-stats-grid { grid-template-columns: 1fr !important; }
+}
+.expert-welcome {
+  display: none !important;
 }
