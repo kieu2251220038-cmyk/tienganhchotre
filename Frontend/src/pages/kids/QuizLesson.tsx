@@ -7,6 +7,7 @@ import type { Question, Answer } from '../../types';
 import { cancelSpeech, speakBilingual, sounds } from '../../utils/soundEffects';
 import { getVocabularyDisplayImage } from '../../utils/vocabularyVisuals';
 import RewardPopup from '../../components/RewardPopup';
+import CoinRewardVisual from '../../components/CoinRewardVisual';
 import FireworksCelebration from '../../components/FireworksCelebration';
 
 const isCorrectAnswer = (answer: Answer) => answer.is_correct === true || Number(answer.is_correct) === 1;
@@ -58,6 +59,7 @@ export default function QuizLesson() {
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [reward, setReward] = useState<LessonRewardResult | null>(null);
+  const [coinReward, setCoinReward] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
 
@@ -65,6 +67,11 @@ export default function QuizLesson() {
     setQuizLoading(true);
     setQuizLoadError('');
     setQuestions([]);
+    setReward(null);
+    setCoinReward(null);
+    void progressService.getLessonRewardPreview(Number(lessonId))
+      .then((preview) => setCoinReward(preview.coinsEarned))
+      .catch(() => setCoinReward(null));
     courseService.getLessonDetail(Number(lessonId))
       .then((res) => {
         if (res.questions && res.questions.length > 0) {
@@ -141,7 +148,10 @@ export default function QuizLesson() {
       setIsFinished(true);
       const user = authService.getCurrentUser();
       progressService.completeLesson(user.id, Number(lessonId), score, 3).then((r) => {
-        if (r) setReward(r);
+        if (r) {
+          setReward(r);
+          setCoinReward(r.coinsEarned);
+        }
       });
     }
   };
@@ -184,13 +194,14 @@ export default function QuizLesson() {
         visible={showCelebration}
         eventKey={celebrationKey}
         onDone={() => setShowCelebration(false)}
-        rewardCoins={currentQ.points || 10}
+        coinReward={coinReward}
       />
       {/* Reward Popup */}
       {reward && (
         <RewardPopup
           reward={reward}
           lessonTitle="Quiz Trắc Nghiệm"
+          useCoinImage
           onContinue={() => { setReward(null); navigate(`/dashboard?continueLessonId=${Number(lessonId)}`); }}
           onClose={() => setReward(null)}
         />
@@ -264,7 +275,9 @@ export default function QuizLesson() {
             Chúc Mừng Bé Đã Hoàn Thành Quiz!
           </h2>
           <p style={{ fontSize: '18px', color: '#1D4ED8', fontWeight: 600, marginBottom: '24px' }}>
-            Bé đạt được <strong>{score} Điểm</strong> và nhận ngay <strong>+3 Ngôi Sao ⭐</strong>!
+            {reward || coinReward !== null
+              ? <CoinRewardVisual amount={reward?.coinsEarned ?? coinReward} size={64} />
+              : <CoinRewardVisual size={64} />}
           </p>
           <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
@@ -392,7 +405,12 @@ export default function QuizLesson() {
                     textAlign: 'center',
                     marginBottom: 0
                   }}>
-                    <div>{ans.answer_text}</div>
+                  <img
+                    src={getVocabularyDisplayImage(ans.answer_text, ans.image_url || ans.media_url, ans.meaning_vi)}
+                    alt={ans.answer_text}
+                    title={ans.answer_text}
+                    style={{ width: '100%', height: 150, objectFit: 'contain', borderRadius: 18 }}
+                  />
                   </div>
                 </div>
               );
@@ -424,7 +442,7 @@ export default function QuizLesson() {
                     color: selectedAnswer && isCorrectAnswer(selectedAnswer) ? '#166534' : '#991B1B'
                   }}>
                     {selectedAnswer && isCorrectAnswer(selectedAnswer)
-                      ? `+${currentQ.points || 10} 🪙`
+                      ? <CoinRewardVisual amount={coinReward} size={48} />
                       : wrongAnswerWasRetry
                       ? 'Bé đã ôn lại câu này rồi. Mình cùng cố gắng ở câu tiếp theo nhé!'
                       : 'Chưa đúng rồi! Câu này sẽ xuất hiện lại với vị trí đáp án mới để bé ghi nhớ nhé!'}

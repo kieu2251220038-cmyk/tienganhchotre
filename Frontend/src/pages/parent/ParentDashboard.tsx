@@ -40,6 +40,7 @@ export default function ParentDashboard() {
   const [linkRelationship, setLinkRelationship] = useState<string>('Mẹ');
   const [linking, setLinking] = useState<boolean>(false);
   const [linkError, setLinkError] = useState<string>('');
+  const [unlinkingChildId, setUnlinkingChildId] = useState<number | null>(null);
 
   // Modal tạo hồ sơ con mới trực tiếp từ tài khoản phụ huynh
   const [createModalOpen, setCreateModalOpen] = useState<boolean>(false);
@@ -72,9 +73,12 @@ export default function ParentDashboard() {
       setParentUser(u);
       const activeParentId = u.id || 12;
       const data = await parentService.getChildren(activeParentId);
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         setChildren(data);
-        if (!data.some(c => c.id === selectedChildId)) {
+        if (data.length === 0) {
+          setSelectedChildId(0);
+          setOverview(null);
+        } else if (!data.some(c => c.id === selectedChildId)) {
           setSelectedChildId(data[0].id);
         }
       }
@@ -144,6 +148,36 @@ export default function ParentDashboard() {
       setCreateError(err?.response?.data?.message || err.message || 'Lỗi khi tạo hồ sơ bé');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleUnlinkChild = async (child: ParentChild) => {
+    const confirmed = window.confirm(
+      `Remove ${child.display_name} from this parent account? The child account and learning data will be kept.`
+    );
+    if (!confirmed) return;
+
+    setUnlinkingChildId(child.id);
+    try {
+      const res = await parentService.unlinkChild(child.id);
+      sounds.playCorrect();
+      showToast(res.message || '✓ Child account unlinked successfully.');
+      if (selectedChildId === child.id) {
+        setSelectedChildId(0);
+        setOverview(null);
+        setActivities([]);
+        setSkills([]);
+        setSkillAssessment(null);
+        setVocabularyProgress(null);
+        setPronunciationProgress(null);
+        setLatestSpeakingSummary(null);
+      }
+      await loadParentData();
+    } catch (err: any) {
+      sounds.playWrong();
+      showToast(err?.response?.data?.message || err.message || 'Unable to unlink the child account.');
+    } finally {
+      setUnlinkingChildId(null);
     }
   };
 
@@ -412,31 +446,63 @@ export default function ParentDashboard() {
                 {children.map((child) => {
                   const active = child.id === selectedChildId;
                   return (
-                    <button
+                    <div
                       key={child.id}
-                      onClick={() => { sounds.playClick(); setSelectedChildId(child.id); }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '6px',
-                        padding: '8px 16px',
+                        gap: 0,
                         borderRadius: '12px',
-                        fontFamily: 'Fredoka, sans-serif',
-                        fontWeight: 700,
-                        fontSize: '14px',
-                        cursor: 'pointer',
+                        overflow: 'hidden',
                         border: active ? '2px solid #EC4899' : '1.5px solid #E2E8F0',
                         backgroundColor: active ? '#FDF2F8' : '#FFFFFF',
-                        color: active ? '#BE185D' : '#475569',
                         boxShadow: active ? '0 3px 0 #F472B6' : 'none'
                       }}
                     >
-                      <span>👧</span>
-                      <span>{child.display_name}</span>
-                      <span style={{ fontSize: '11px', backgroundColor: active ? '#FCE7F3' : '#F1F5F9', padding: '2px 6px', borderRadius: '6px' }}>
-                        {child.relationship || 'Con'}
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => { sounds.playClick(); setSelectedChildId(child.id); }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '8px 10px 8px 14px',
+                          border: 'none',
+                          background: 'transparent',
+                          fontFamily: 'Fredoka, sans-serif',
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          color: active ? '#BE185D' : '#475569'
+                        }}
+                      >
+                        <span>👧</span>
+                        <span>{child.display_name}</span>
+                        <span style={{ fontSize: '11px', backgroundColor: active ? '#FCE7F3' : '#F1F5F9', padding: '2px 6px', borderRadius: '6px' }}>
+                          {child.relationship || 'Con'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleUnlinkChild(child)}
+                        disabled={unlinkingChildId === child.id}
+                        aria-label={`Remove link for ${child.display_name}`}
+                        title="Gỡ liên kết bé"
+                        style={{
+                          alignSelf: 'stretch',
+                          padding: '0 9px',
+                          border: 'none',
+                          borderLeft: '1px solid #FBCFE8',
+                          background: active ? '#FCE7F3' : '#F8FAFC',
+                          color: '#BE185D',
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          cursor: unlinkingChildId === child.id ? 'wait' : 'pointer'
+                        }}
+                      >
+                        {unlinkingChildId === child.id ? '…' : '×'}
+                      </button>
+                    </div>
                   );
                 })}
 
@@ -909,14 +975,73 @@ export default function ParentDashboard() {
                 })}
               </div>
 
-              {skillAssessment?.recommendations?.length ? (
-                <div style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '14px 16px' }}>
-                  <div style={{ color: '#475569', fontWeight: 800, marginBottom: '7px' }}>💡 Gợi ý luyện tập</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    {skillAssessment.recommendations.map((item) => (
-                      <div key={item} style={{ color: '#64748B', fontSize: '13px', lineHeight: 1.45 }}>• {item}</div>
+              {skillAssessment?.practicePlan?.recommendations?.length ? (
+                <div style={{
+                  background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)',
+                  border: '1px solid #BFDBFE',
+                  borderRadius: '20px',
+                  padding: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ color: '#1E3A8A', fontSize: '16px', fontWeight: 800 }}>💡 {skillAssessment.practicePlan.title}</div>
+                      <div style={{ color: '#475569', fontSize: '13px', lineHeight: 1.5, marginTop: '4px' }}>{skillAssessment.practicePlan.subtitle}</div>
+                    </div>
+                    <span style={{ color: '#1D4ED8', backgroundColor: '#DBEAFE', padding: '6px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                      {skillAssessment.practicePlan.totalMinutes} phút / phiên
+                    </span>
+                  </div>
+
+                  <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #DBEAFE', borderRadius: '14px', padding: '11px 13px' }}>
+                    <div style={{ color: '#1D4ED8', fontSize: '11px', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Mục tiêu phiên học</div>
+                    <div style={{ color: '#334155', fontSize: '13px', lineHeight: 1.45, marginTop: '3px' }}>{skillAssessment.practicePlan.target}</div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+                    {skillAssessment.practicePlan.recommendations.map((recommendation) => (
+                      <div key={recommendation.key} style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '15px', display: 'flex', flexDirection: 'column', gap: '11px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                          <div>
+                            <div style={{ color: '#64748B', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{recommendation.label}</div>
+                            <div style={{ color: '#1E293B', fontSize: '15px', fontWeight: 800, marginTop: '4px' }}>{recommendation.title}</div>
+                          </div>
+                          <span style={{ color: recommendation.priorityLabel === 'Ưu tiên cao' ? '#C2410C' : '#1D4ED8', backgroundColor: recommendation.priorityLabel === 'Ưu tiên cao' ? '#FFF7ED' : '#EFF6FF', padding: '5px 8px', borderRadius: '999px', fontSize: '10px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                            {recommendation.priorityLabel}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+                          <span style={{ color: '#475569', backgroundColor: '#F8FAFC', padding: '4px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>Hiện tại {recommendation.score}%</span>
+                          <span style={{ color: '#047857', backgroundColor: '#ECFDF5', padding: '4px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>{recommendation.statusLabel}</span>
+                          <span style={{ color: '#64748B', backgroundColor: '#F8FAFC', padding: '4px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>{recommendation.lessonsCompleted} bài đã hoàn thành</span>
+                          <span style={{ color: '#64748B', backgroundColor: '#F8FAFC', padding: '4px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>{recommendation.gapToTarget > 0 ? `Còn ${recommendation.gapToTarget} điểm tới mục tiêu` : `Đã đạt mục tiêu ${recommendation.targetScore}%`}</span>
+                          <span style={{ color: '#64748B', backgroundColor: '#F8FAFC', padding: '4px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>{recommendation.frequency}</span>
+                        </div>
+
+                        <div style={{ color: '#475569', fontSize: '12px', lineHeight: 1.5 }}><strong>Vì sao:</strong> {recommendation.rationale}</div>
+                        <div style={{ color: '#334155', fontSize: '12px', lineHeight: 1.5 }}><strong>Kết quả mong đợi:</strong> {recommendation.objective}</div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '7px' }}>
+                          {recommendation.steps.map((step, index) => (
+                            <div key={`${recommendation.key}-${step.title}`} style={{ backgroundColor: '#F8FAFC', borderRadius: '10px', padding: '9px 8px', minHeight: '86px' }}>
+                              <div style={{ color: '#2563EB', fontSize: '10px', fontWeight: 800 }}>BƯỚC {index + 1} · {step.durationMinutes}′</div>
+                              <div style={{ color: '#334155', fontSize: '11px', fontWeight: 800, marginTop: '4px' }}>{step.title}</div>
+                              <div style={{ color: '#64748B', fontSize: '10px', lineHeight: 1.4, marginTop: '3px' }}>{step.detail}</div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div style={{ backgroundColor: '#F0FDF4', borderLeft: '3px solid #10B981', borderRadius: '8px', padding: '8px 10px', color: '#166534', fontSize: '11px', lineHeight: 1.45 }}>
+                          <strong>Phụ huynh đồng hành:</strong> {recommendation.parentSupport}
+                        </div>
+                      </div>
                     ))}
                   </div>
+
+                  <div style={{ color: '#64748B', fontSize: '11px', lineHeight: 1.45 }}>ⓘ {skillAssessment.practicePlan.note}</div>
                 </div>
               ) : null}
             </div>

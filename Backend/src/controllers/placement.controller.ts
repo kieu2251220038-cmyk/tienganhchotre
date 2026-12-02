@@ -4,7 +4,6 @@ import pool from '../config/database';
 interface PlacementAnswer {
     answerId: number;
     answerText: string;
-    meaningVi: string;
     isCorrect: boolean;
     answerImageUrl: string | null;
     vocabularyImageUrl: string | null;
@@ -14,28 +13,28 @@ interface PlacementQuestionGroup {
     questionId: number;
     lessonId: number;
     questionText: string;
-    topicName: string;
     ageGroup: number;
     questionImageUrl: string | null;
     answers: PlacementAnswer[];
 }
 
-// Gợi ý được tạo ở Backend để nội dung hint luôn đi cùng dữ liệu câu hỏi.
-// Chỉ cung cấp manh mối (chữ cái đầu + nghĩa), không trả thẳng đáp án.
+function getEnglishText(text: string): string {
+    const normalized = text.trim();
+    const separatorIndex = normalized.search(/[:：]/);
+    if (separatorIndex >= 0) return normalized.slice(0, separatorIndex).trim();
+
+    const slashParts = normalized.split(/\s*\/\s*/);
+    return slashParts[0]?.trim() || normalized;
+}
+
 function buildPlacementHint(answer: PlacementAnswer | undefined): string {
-    if (!answer) return 'Hãy nhìn kỹ hình và chọn từ phù hợp nhé.';
+    if (!answer) return 'Look at the picture and choose the correct word.';
 
-    const answerText = answer.answerText.trim();
+    const answerText = getEnglishText(answer.answerText);
     const firstLetter = Array.from(answerText)[0]?.toUpperCase();
-    const meaning = answer.meaningVi.trim();
 
-    if (firstLetter && meaning) {
-        return `Từ này bắt đầu bằng chữ "${firstLetter}" và có nghĩa là "${meaning}".`;
-    }
-
-    if (firstLetter) return `Từ đúng bắt đầu bằng chữ "${firstLetter}".`;
-    if (meaning) return `Đáp án có nghĩa là "${meaning}".`;
-    return 'Hãy nhìn kỹ hình và chọn từ phù hợp nhé.';
+    if (firstLetter) return `This word starts with the letter "${firstLetter}".`;
+    return 'Look at the picture and choose the correct word.';
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -74,14 +73,12 @@ export const getPlacementQuestions = async (req: Request, res: Response): Promis
                 q.id AS question_id,
                 q.question_text,
                 l.id AS lesson_id,
-                t.name AS topic_name,
                 c.age_group,
                 q_media.file_url AS question_image_url,
                 a.id AS answer_id,
                 a.answer_text,
                 a.is_correct,
                 answer_media.file_url AS answer_image_url,
-                v.meaning_vi,
                 vocabulary_media.file_url AS vocabulary_image_url
             FROM questions q
             INNER JOIN lessons l ON l.id = q.lesson_id
@@ -112,8 +109,7 @@ export const getPlacementQuestions = async (req: Request, res: Response): Promis
                 question = {
                     questionId,
                     lessonId: Number(row.lesson_id),
-                    questionText: String(row.question_text || ''),
-                    topicName: String(row.topic_name || ''),
+                    questionText: getEnglishText(String(row.question_text || '')),
                     ageGroup: Number(row.age_group),
                     questionImageUrl: row.question_image_url || null,
                     answers: []
@@ -123,8 +119,7 @@ export const getPlacementQuestions = async (req: Request, res: Response): Promis
 
             question.answers.push({
                 answerId: Number(row.answer_id),
-                answerText: String(row.answer_text || ''),
-                meaningVi: String(row.meaning_vi || ''),
+                answerText: getEnglishText(String(row.answer_text || '')),
                 isCorrect: Number(row.is_correct) === 1,
                 answerImageUrl: row.answer_image_url || null,
                 vocabularyImageUrl: row.vocabulary_image_url || null
@@ -166,22 +161,19 @@ export const getPlacementQuestions = async (req: Request, res: Response): Promis
                 id: question.questionId,
                 lessonId: question.lessonId,
                 ageGroup: question.ageGroup,
-                topicName: question.topicName,
-                promptVi: `Bé hãy trả lời câu hỏi về ${question.topicName} nhé!`,
                 promptEn: question.questionText,
                 speakText: question.questionText,
                 image: toPublicMediaUrl(req, imageUrl),
                 hint: buildPlacementHint(correctAnswer),
                 options: answers.map((answer) => ({
                     text: answer.answerText,
-                    subText: answer.meaningVi,
                     emoji: getEmoji(answer.answerText),
                     isCorrect: answer.isCorrect
                 }))
             };
         }));
     } catch (error) {
-        console.error('Lỗi khi tạo câu hỏi khảo sát từ lộ trình:', error);
-        res.status(500).json({ message: 'Không thể tải câu hỏi khảo sát từ lộ trình.' });
+        console.error('Failed to build placement questions:', error);
+        res.status(500).json({ message: 'Unable to load placement questions.' });
     }
 };

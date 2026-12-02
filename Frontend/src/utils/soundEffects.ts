@@ -244,6 +244,20 @@ export const speakEnglish = (text: string, rate: number = 1.0): Promise<void> =>
   return speakWithVoice(text, 'en-US', rate, requestId);
 };
 
+export const scheduleEnglish = (
+  text: string,
+  delay = 0,
+  rate = 1.0
+): number | null => {
+  if (typeof window === 'undefined') return null;
+  const timer = window.setTimeout(() => {
+    pendingSpeechTimers.delete(timer);
+    void speakEnglish(text, rate);
+  }, delay);
+  pendingSpeechTimers.add(timer);
+  return timer;
+};
+
 export const speakVietnamese = (text: string, rate: number = 1.0): Promise<void> => {
   const requestId = ++speechRequestId;
   return speakWithVoice(text, 'vi-VN', rate, requestId);

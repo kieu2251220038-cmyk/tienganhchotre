@@ -15,6 +15,12 @@ export const parentService = {
     return res.data;
   },
 
+  // Remove only the parent-child relationship; keep the child account and learning data.
+  unlinkChild: async (childId: number): Promise<{ message: string; childId: number }> => {
+    const res = await API.delete<{ message: string; childId: number }>(`/parent/children/${childId}`);
+    return res.data;
+  },
+
   // Tạo mới hồ sơ bé trực tiếp từ phụ huynh
   createChild: async (data: {
     displayName: string;

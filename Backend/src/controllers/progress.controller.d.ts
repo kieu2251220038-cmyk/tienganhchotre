@@ -7,6 +7,8 @@ export declare const AVATAR_ITEMS: {
     description: string;
 }[];
 export declare const completeLesson: (req: Request, res: Response) => Promise<void>;
+export declare const getLessonRewardPreview: (req: Request, res: Response) => Promise<void>;
 export declare const getUserRewards: (req: Request, res: Response) => Promise<void>;
 export declare const getLeaderboard: (req: Request, res: Response) => Promise<void>;
+export declare const getRewardConfig: (req: Request, res: Response) => Promise<void>;
 //# sourceMappingURL=progress.controller.d.ts.map

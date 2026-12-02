@@ -6,6 +6,7 @@ import { Request, Response } from 'express';
 export declare const verifyChildOwnership: (parentId: number, childId: number, role: string) => Promise<boolean>;
 export declare const getChildren: (req: Request, res: Response) => Promise<void>;
 export declare const linkChild: (req: Request, res: Response) => Promise<void>;
+export declare const unlinkChild: (req: Request, res: Response) => Promise<void>;
 export declare const createChild: (req: Request, res: Response) => Promise<void>;
 export declare const getChildOverview: (req: Request, res: Response) => Promise<void>;
 export declare const getChildActivityLog: (req: Request, res: Response) => Promise<void>;

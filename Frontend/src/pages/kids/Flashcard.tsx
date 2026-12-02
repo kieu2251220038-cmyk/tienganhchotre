@@ -171,7 +171,9 @@ export default function Flashcard() {
             Xuất Sắc Quá Bé Ơi!
           </h2>
           <p style={{ fontSize: '16px', color: '#15803D', fontWeight: 600, marginBottom: '24px' }}>
-            Bé đã hoàn thành bộ flashcard và nhận được <strong>+3 Ngôi Sao ⭐</strong> và <strong>+30 Xu 🪙</strong>!
+            Bé đã hoàn thành bộ flashcard. {reward
+              ? <>Bé nhận được <strong>+{reward.starsEarned} Ngôi Sao ⭐</strong> và <strong>+{reward.coinsEarned} Xu 🪙</strong>!</>
+              : 'Phần thưởng đang được lưu...'}
           </p>
           <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button

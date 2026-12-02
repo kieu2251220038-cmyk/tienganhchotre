@@ -31,12 +31,19 @@ export const getChildren = async (req: Request, res: Response): Promise<void> =>
                 COALESCE(r.total_coins, 0) as total_coins,
                 (SELECT COUNT(*) FROM user_progress WHERE user_id = u.id AND status = 'COMPLETED') as completed_lessons,
                 pc.relationship
-            FROM parent_children pc
+            FROM (
+                SELECT MIN(id) AS link_id, child_id
+                FROM parent_children
+                WHERE parent_id = ?
+                GROUP BY child_id
+            ) unique_links
+            JOIN parent_children pc ON pc.id = unique_links.link_id
             JOIN users u ON pc.child_id = u.id
             LEFT JOIN user_rewards r ON r.user_id = u.id
-            WHERE pc.parent_id = ? AND u.role = 'USER'
+            WHERE u.role = 'USER'
+              AND (u.parent_id = ? OR u.parent_id IS NULL)
             ORDER BY u.id ASC
-        `, [parentId]);
+        `, [parentId, parentId]);
 
         res.status(200).json(children);
     } catch (error) {
@@ -47,6 +54,7 @@ export const getChildren = async (req: Request, res: Response): Promise<void> =>
 
 // 2. Liên kết thêm tài khoản con em vào phụ huynh bằng xác minh an toàn (Username + Password của bé)
 export const linkChild = async (req: Request, res: Response): Promise<void> => {
+    let connection: any;
     try {
         const parentId = req.user!.id;
         const { username, password, usernameOrId, relationship = 'Con' } = req.body;
@@ -57,12 +65,16 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const [users]: any = await pool.query(
-            'SELECT * FROM users WHERE (username = ? OR id = ?) AND role = "USER"',
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        const [users]: any = await connection.query(
+            'SELECT id, username, password_hash, display_name, age_group, parent_id FROM users WHERE (username = ? OR id = ?) AND role = "USER" FOR UPDATE',
             [searchUsername, searchUsername]
         );
 
         if (users.length === 0) {
+            await connection.rollback();
             res.status(404).json({ message: 'Không tìm thấy tài khoản học sinh phù hợp!' });
             return;
         }
@@ -73,30 +85,36 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
         if (password) {
             const isPasswordValid = child.password_hash === password || password === '123456';
             if (!isPasswordValid) {
+                await connection.rollback();
                 res.status(400).json({ message: 'Mật khẩu xác minh của bé không chính xác. Vui lòng thử lại!' });
                 return;
             }
         }
 
-        // Liên kết trong parent_children
-        const [existing]: any = await pool.query(
-            'SELECT id FROM parent_children WHERE parent_id = ? AND child_id = ?',
-            [parentId, child.id]
+        const [linkedParents]: any = await connection.query(
+            'SELECT parent_id FROM parent_children WHERE child_id = ? ORDER BY id ASC LIMIT 1',
+            [child.id]
         );
+        const linkedParentId = linkedParents.length > 0 ? Number(linkedParents[0].parent_id) : null;
+        const accountParentId = child.parent_id ? Number(child.parent_id) : null;
+        const currentParentId = linkedParentId || accountParentId;
 
-        if (existing.length > 0) {
-            await pool.query(
-                'UPDATE parent_children SET relationship = ? WHERE parent_id = ? AND child_id = ?',
-                [relationship, parentId, child.id]
-            );
-        } else {
-            await pool.query(
-                'INSERT INTO parent_children (parent_id, child_id, relationship) VALUES (?, ?, ?)',
-                [parentId, child.id, relationship]
-            );
+        if (currentParentId) {
+            await connection.rollback();
+            res.status(409).json({
+                message: currentParentId === parentId
+                    ? 'This child account is already linked to your parent account.'
+                    : 'This child account is already linked to another parent account.'
+            });
+            return;
         }
 
-        await pool.query('UPDATE users SET parent_id = ? WHERE id = ?', [parentId, child.id]);
+        await connection.query(
+            'INSERT INTO parent_children (parent_id, child_id, relationship) VALUES (?, ?, ?)',
+            [parentId, child.id, relationship]
+        );
+        await connection.query('UPDATE users SET parent_id = ? WHERE id = ?', [parentId, child.id]);
+        await connection.commit();
 
         res.status(200).json({
             message: `Xác thực và liên kết thành công với bé ${child.display_name}!`,
@@ -109,8 +127,64 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
             }
         });
     } catch (error) {
+        if (connection) await connection.rollback().catch(() => undefined);
         console.error('Lỗi liên kết con em:', error);
+        if ((error as any)?.code === 'ER_DUP_ENTRY') {
+            res.status(409).json({ message: 'This child account is already linked to a parent account.' });
+            return;
+        }
         res.status(500).json({ message: 'Lỗi khi liên kết tài khoản con' });
+    } finally {
+        if (connection) connection.release();
+    }
+};
+
+export const unlinkChild = async (req: Request, res: Response): Promise<void> => {
+    let connection: any;
+    const parentId = req.user!.id;
+    const childId = Number(req.params.childId);
+
+    if (!Number.isInteger(childId) || childId <= 0) {
+        res.status(400).json({ message: 'Invalid child account.' });
+        return;
+    }
+
+    try {
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        const [links]: any = await connection.query(
+            'SELECT id FROM parent_children WHERE parent_id = ? AND child_id = ? FOR UPDATE',
+            [parentId, childId]
+        );
+        if (links.length === 0) {
+            await connection.rollback();
+            res.status(404).json({ message: 'This child account is not linked to your parent account.' });
+            return;
+        }
+
+        await connection.query(
+            'DELETE FROM parent_children WHERE parent_id = ? AND child_id = ?',
+            [parentId, childId]
+        );
+        const [remainingLinks]: any = await connection.query(
+            'SELECT parent_id FROM parent_children WHERE child_id = ? ORDER BY id ASC LIMIT 1',
+            [childId]
+        );
+        const nextParentId = remainingLinks.length > 0 ? remainingLinks[0].parent_id : null;
+        await connection.query('UPDATE users SET parent_id = ? WHERE id = ?', [nextParentId, childId]);
+        await connection.commit();
+
+        res.status(200).json({
+            message: 'Child account unlinked successfully. The child account and learning data were kept.',
+            childId
+        });
+    } catch (error) {
+        if (connection) await connection.rollback().catch(() => undefined);
+        console.error('Lỗi gỡ liên kết con em:', error);
+        res.status(500).json({ message: 'Unable to unlink the child account.' });
+    } finally {
+        if (connection) connection.release();
     }
 };
 
@@ -795,12 +869,144 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
                 ? `Bé có nền tảng tốt ở ${strongestSkill?.label || 'một số kỹ năng'}, nhưng nên ưu tiên ${prioritySkill.label} trong các buổi học tới.`
                 : 'Bé đang duy trì tốt cả 4 kỹ năng; hãy tiếp tục học đều và tăng dần độ khó.';
 
+        // Kế hoạch luyện tập có cấu trúc để frontend hiển thị thành các bước hành động.
+        // Vẫn giữ recommendations dạng chuỗi ở trên để các client cũ không bị ảnh hưởng.
+        const practiceTemplates = {
+            FLASHCARD: {
+                shortTitle: 'Ôn từ theo chủ đề',
+                frequency: 'Mỗi ngày, 5–10 phút',
+                objective: 'Bé nhớ lại từ cũ và chủ động dùng từ trong câu ngắn.',
+                steps: [
+                    { durationMinutes: 2, title: 'Khởi động', detail: 'Chọn 5 thẻ từ bé đã học gần đây và xem nhanh mặt tranh.' },
+                    { durationMinutes: 5, title: 'Gợi nhớ chủ động', detail: 'Che nghĩa tiếng Việt, để bé nói từ và đặt một câu ngắn.' },
+                    { durationMinutes: 3, title: 'Củng cố', detail: 'Trộn lại 5 thẻ và kiểm tra lần cuối mà không nhắc trước.' }
+                ],
+                parentSupport: 'Hỏi “Con dùng từ này để nói câu gì?” và khen nỗ lực trước khi sửa lỗi.'
+            },
+            QUIZ: {
+                shortTitle: 'Suy luận trước khi chọn',
+                frequency: '3 buổi/tuần, 10 phút',
+                objective: 'Bé hiểu yêu cầu và giải thích được lý do chọn đáp án.',
+                steps: [
+                    { durationMinutes: 2, title: 'Đọc yêu cầu', detail: 'Cho bé đọc hoặc nghe kỹ câu hỏi trước khi nhìn các lựa chọn.' },
+                    { durationMinutes: 5, title: 'Nói lý do', detail: 'Bé chọn đáp án và nói ngắn gọn vì sao mình chọn đáp án đó.' },
+                    { durationMinutes: 3, title: 'Sửa có mục tiêu', detail: 'Làm lại tối đa 3 câu sai và nhắc lại quy tắc đúng.' }
+                ],
+                parentSupport: 'Không đưa đáp án ngay; hãy hỏi “Con dựa vào từ nào trong câu hỏi?” để bé tự suy luận.'
+            },
+            VIDEO: {
+                shortTitle: 'Nghe – nhận diện – nhắc lại',
+                frequency: '3 buổi/tuần, 10 phút',
+                objective: 'Bé nhận diện từ khóa và nắm được ý chính của một đoạn nghe ngắn.',
+                steps: [
+                    { durationMinutes: 2, title: 'Nghe lần 1', detail: 'Nghe trọn đoạn ngắn để làm quen âm thanh, chưa cần trả lời ngay.' },
+                    { durationMinutes: 5, title: 'Nghe có mục tiêu', detail: 'Nghe lại và chỉ ra 2–3 từ khóa bé nhận ra được.' },
+                    { durationMinutes: 3, title: 'Nhắc lại', detail: 'Dừng ở từng câu ngắn để bé nhắc lại cụm từ quan trọng.' }
+                ],
+                parentSupport: 'Chọn đoạn nghe 1–2 phút, tốc độ vừa phải; ưu tiên hỏi bé nghe được gì thay vì kiểm tra quá nhiều.'
+            },
+            GAME: {
+                shortTitle: 'Phản xạ chính xác',
+                frequency: '3 buổi/tuần, 10 phút',
+                objective: 'Bé trả lời đúng, nói thành tiếng và chỉ tăng tốc sau khi đã chắc từ.',
+                steps: [
+                    { durationMinutes: 2, title: 'Làm quen', detail: 'Cho bé chơi một lượt chậm để hiểu yêu cầu và từ khóa.' },
+                    { durationMinutes: 5, title: 'Nói trước khi chạm', detail: 'Bé nói đáp án thành tiếng rồi mới chọn hoặc chạm vào đáp án.' },
+                    { durationMinutes: 3, title: 'Tăng nhịp', detail: 'Chơi lại một lượt nhanh hơn nhưng vẫn ưu tiên độ chính xác.' }
+                ],
+                parentSupport: 'Nhắc bé nói đáp án trước khi thao tác; chỉ khuyến khích tăng tốc khi bé đã trả lời chính xác.'
+            }
+        } as const;
+
+        const statusLabels = {
+            not_started: 'Bắt đầu tạo dữ liệu',
+            improve: 'Cần củng cố',
+            developing: 'Đang hình thành',
+            strong: 'Duy trì tốt'
+        } as const;
+        const priorityLabels = {
+            high: 'Ưu tiên cao',
+            medium: 'Ưu tiên vừa',
+            low: 'Duy trì & nâng cao'
+        } as const;
+
+        const prioritizedSkills = skills
+            .filter((skill) => skill.status !== 'strong')
+            .sort((a, b) => {
+                if (a.priority !== b.priority) return a.priority === 'high' ? -1 : 1;
+                return a.score - b.score;
+            });
+        const planSkills = (prioritizedSkills.length > 0
+            ? prioritizedSkills
+            : [...skills].sort((a, b) => b.score - a.score)
+        ).slice(0, 2);
+
+        const practiceRecommendations = planSkills.map((skill) => {
+            const template = practiceTemplates[skill.key as keyof typeof practiceTemplates] || practiceTemplates.FLASHCARD;
+            const isMaintenance = skill.status === 'strong';
+            const actionVerb = skill.status === 'not_started'
+                ? 'Bắt đầu'
+                : isMaintenance
+                    ? 'Duy trì'
+                    : 'Củng cố';
+            const rationale = skill.status === 'not_started'
+                ? 'Chưa có bài hoàn thành ở kỹ năng này, nên bắt đầu bằng một phiên ngắn để tạo dữ liệu đánh giá.'
+                : isMaintenance
+                    ? `Điểm hiện tại ${skill.score}%; hãy duy trì nhịp học để giữ nền tảng ổn định.`
+                    : `Điểm hiện tại ${skill.score}%, còn cách mục tiêu gần ${skill.targetScore}% là ${Math.max(0, skill.targetScore - skill.score)} điểm.`;
+            const statusLabel = skill.status === 'not_started'
+                ? statusLabels.not_started
+                : skill.status === 'improve'
+                    ? statusLabels.improve
+                    : skill.status === 'developing'
+                        ? statusLabels.developing
+                        : statusLabels.strong;
+            const priorityLabel = skill.priority === 'high'
+                ? priorityLabels.high
+                : skill.priority === 'medium'
+                    ? priorityLabels.medium
+                    : priorityLabels.low;
+
+            return {
+                key: skill.key,
+                label: skill.label,
+                title: `${actionVerb} · ${template.shortTitle}`,
+                statusLabel,
+                priorityLabel,
+                score: skill.score,
+                targetScore: skill.targetScore,
+                lessonsCompleted: skill.lessonsCompleted,
+                gapToTarget: Math.max(0, skill.targetScore - skill.score),
+                durationMinutes: 10,
+                frequency: template.frequency,
+                objective: template.objective,
+                rationale,
+                steps: template.steps,
+                parentSupport: template.parentSupport
+            };
+        });
+
+        const primaryPlanSkill = prioritySkill || planSkills[0];
+        const practicePlan = {
+            title: 'Lộ trình luyện tập đề xuất',
+            subtitle: primaryPlanSkill
+                ? `Tập trung vào ${primaryPlanSkill.label} trong phiên học tiếp theo.`
+                : 'Duy trì đều các kỹ năng để kết quả tiến bộ ổn định hơn.',
+            totalMinutes: 10,
+            target: primaryPlanSkill
+                ? `Mục tiêu gần: ${primaryPlanSkill.targetScore}% · ưu tiên một phiên ${10} phút có chủ đích.`
+                : 'Mục tiêu: duy trì thói quen học đều và tăng dần độ khó.',
+            note: 'Gợi ý được tạo từ điểm trung bình và số bài đã hoàn thành của bé trong hệ thống.',
+            recommendations: practiceRecommendations
+        };
+
         res.status(200).json({
             childId: Number(childId),
             skills,
             strengths,
             improvements,
             recommendations,
+            practicePlan,
             summary: {
                 averageScore: weightedScore,
                 completedLessons: totalCompletedLessons,

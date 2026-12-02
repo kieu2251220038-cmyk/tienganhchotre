@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { completeLesson, markVocabularyLearned, getUserRewards, getLeaderboard } from '../controllers/progress.controller';
+import { completeLesson, getLessonRewardPreview, markVocabularyLearned, getUserRewards, getLeaderboard, getRewardConfig } from '../controllers/progress.controller';
 import { claimChest, getChestStatus } from '../controllers/chest.controller';
 import { verifyToken } from '../middlewares/auth.middleware';
 
@@ -9,6 +9,8 @@ router.use(verifyToken);
 
 // API lấy bảng xếp hạng đua rank: GET /api/progress/leaderboard
 router.get('/leaderboard', getLeaderboard);
+router.get('/reward-config', getRewardConfig);
+router.get('/reward-preview/:lessonId', getLessonRewardPreview);
 
 // API lưu tiến độ khi học xong 1 bài: POST /api/progress/complete
 router.post('/complete', completeLesson);

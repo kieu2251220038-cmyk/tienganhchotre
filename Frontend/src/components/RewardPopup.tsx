@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
 import type { LessonRewardResult } from '../services/progressService';
 import { sounds } from '../utils/soundEffects';
+import CoinRewardVisual from './CoinRewardVisual';
 
 interface RewardPopupProps {
   reward: LessonRewardResult;
   lessonTitle?: string;
   onContinue: () => void;
   onClose: () => void;
+  useCoinImage?: boolean;
 }
 
-export default function RewardPopup({ reward, lessonTitle, onContinue, onClose }: RewardPopupProps) {
+export default function RewardPopup({ reward, lessonTitle, onContinue, onClose, useCoinImage = false }: RewardPopupProps) {
   useEffect(() => {
     sounds.playVictory();
   }, []);
@@ -127,7 +129,7 @@ export default function RewardPopup({ reward, lessonTitle, onContinue, onClose }
             padding: '16px 20px',
             minWidth: '100px'
           }}>
-            <div style={{ fontSize: '32px' }}>🪙</div>
+            {useCoinImage ? <CoinRewardVisual size={60} /> : <div style={{ fontSize: '32px' }}>🪙</div>}
             <div style={{
               fontFamily: 'Fredoka, sans-serif',
               fontSize: '28px',
@@ -176,7 +178,7 @@ export default function RewardPopup({ reward, lessonTitle, onContinue, onClose }
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '18px', fontWeight: 800, color: '#1E293B', fontFamily: 'Fredoka, sans-serif' }}>
-              {reward.totalCoins} 🪙
+              {useCoinImage ? <><span>{reward.totalCoins}</span> <CoinRewardVisual size={22} /></> : `${reward.totalCoins} 🪙`}
             </div>
             <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Tổng xu</div>
           </div>

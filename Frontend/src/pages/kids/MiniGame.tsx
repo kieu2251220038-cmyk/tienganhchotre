@@ -9,6 +9,7 @@ import { courseService } from '../../services/courseService';
 import { getVocabularyDisplayImage, getVocabularyFallbackImage } from '../../utils/vocabularyVisuals';
 import FireworksCelebration from '../../components/FireworksCelebration';
 import RewardPopup from '../../components/RewardPopup';
+import CoinRewardVisual from '../../components/CoinRewardVisual';
 
 // Định nghĩa dữ liệu từ vựng cho từng chủ đề trò chơi
 interface GameWord {
@@ -417,7 +418,10 @@ export default function MiniGame() {
     const user = authService.getCurrentUser();
     try {
       const result = await progressService.completeLesson(user.id, gameLessonId, scoreValue);
-      if (result) setReward(result);
+      if (result) {
+        setReward(result);
+        setCoinReward(result.coinsEarned);
+      }
     } catch (error) {
       console.error('Không thể lưu phần thưởng mini-game:', error);
     }
@@ -446,11 +450,10 @@ export default function MiniGame() {
   const [isGameOver, setIsGameOver] = useState<boolean>(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
-  const [celebrationCoins, setCelebrationCoins] = useState(10);
   const [reward, setReward] = useState<LessonRewardResult | null>(null);
+  const [coinReward, setCoinReward] = useState<number | null>(null);
 
   const celebrateCorrectAnswer = () => {
-    setCelebrationCoins(10);
     setCelebrationKey((key) => key + 1);
     setShowCelebration(true);
   };
@@ -579,6 +582,26 @@ export default function MiniGame() {
     void loadGames();
   }, [searchParams, gameLessonId]);
 
+  useEffect(() => {
+    if (!Number.isInteger(gameLessonId) || gameLessonId <= 0) {
+      setCoinReward(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    void progressService.getLessonRewardPreview(gameLessonId)
+      .then((preview) => {
+        if (!cancelled) setCoinReward(preview.coinsEarned);
+      })
+      .catch(() => {
+        if (!cancelled) setCoinReward(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [gameLessonId]);
+
   // Khởi tạo trò chơi theo chế độ
   useEffect(() => {
     if (selectedTopicId && gameTopics.length > 0) {
@@ -619,7 +642,7 @@ export default function MiniGame() {
           // Trẻ 3-4 tuổi ghép một tranh với nghĩa tương ứng, không ghép hai tranh giống nhau.
           cards.push(
             { uid: `img-${w.id}`, pairId: w.id, type: 'IMAGE', image: w.image, isFlipped: false, isMatched: false },
-            { uid: `meaning-${w.id}`, pairId: w.id, type: 'MEANING', text: w.word, meaning: w.meaning, isFlipped: false, isMatched: false }
+            { uid: `meaning-${w.id}`, pairId: w.id, type: 'MEANING', text: w.word, meaning: w.meaning, image: w.image, isFlipped: false, isMatched: false }
           );
           return;
         }
@@ -631,6 +654,7 @@ export default function MiniGame() {
           type: 'WORD',
           text: w.word,
           meaning: w.meaning,
+          image: w.image,
           isFlipped: false,
           isMatched: false
         });
@@ -703,7 +727,7 @@ export default function MiniGame() {
       options: shuffle([count, ...distractors])
     });
     setCountQuestionIndex(nextIndex);
-    scheduleBilingual(`How many ${object.word.toLowerCase()}?`, `Có bao nhiêu ${object.meaning.toLowerCase()}?`, 350);
+    scheduleBilingual(`How many ${object.word.toLowerCase()}?`, '', 350);
   };
 
   const nextSentenceQuestion = (topic: GameTopic, nextIndex = sentenceQuestionIndex + 1, queueOverride?: SentenceQuestion[]) => {
@@ -737,7 +761,7 @@ export default function MiniGame() {
     setListenQuestionIndex(nextIndex);
 
     // Tự động phát âm từ cần tìm
-    scheduleBilingual(chosen.word, chosen.meaning, 400);
+    scheduleBilingual(chosen.word, '', 400);
   };
 
   // ================= XỬ LÝ GAME 1: MATCHING =================
@@ -745,7 +769,7 @@ export default function MiniGame() {
     sounds.playClick();
     setSelectedWordId(id);
     const item = matchWords.find((i) => i.id === id);
-    if (item) void speakBilingual(item.word, isEarlyVisualGame() ? '' : item.meaning);
+    if (item) void speakBilingual(item.word, '');
     checkMatch(id, selectedImageId);
   };
 
@@ -794,7 +818,7 @@ export default function MiniGame() {
 
     sounds.playClick();
     if ((card.type === 'WORD' || card.type === 'MEANING') && card.text) {
-      void speakBilingual(card.text, isEarlyVisualGame() ? '' : card.meaning || '');
+      void speakBilingual(card.text, '');
     }
 
     const newCards = memoryCards.map((c) => (c.uid === card.uid ? { ...c, isFlipped: true } : c));
@@ -867,7 +891,7 @@ export default function MiniGame() {
 
   const handleReplayVoice = () => {
     sounds.playClick();
-    if (targetWord) void speakBilingual(targetWord.word, targetWord.meaning);
+    if (targetWord) void speakBilingual(targetWord.word, '');
   };
 
   const handleAnswerCount = (answer: number) => {
@@ -950,12 +974,13 @@ export default function MiniGame() {
         visible={showCelebration}
         eventKey={celebrationKey}
         onDone={() => setShowCelebration(false)}
-        rewardCoins={celebrationCoins}
+        coinReward={coinReward}
       />
       {reward && (
         <RewardPopup
           reward={reward}
           lessonTitle="Hoàn thành Mini Game"
+          useCoinImage
           onContinue={() => { setReward(null); navigate(gameLessonId > 0 ? `/dashboard?continueLessonId=${gameLessonId}` : '/dashboard'); }}
           onClose={() => setReward(null)}
         />
@@ -1103,7 +1128,9 @@ export default function MiniGame() {
             Xuất Sắc Quá Bé Ơi!
           </h2>
           <p style={{ fontSize: '16px', color: '#15803D', fontWeight: 600, marginBottom: '24px' }}>
-            Bé đạt được <strong>{score} Điểm</strong>. {reward ? <>Bé nhận ngay <strong>+{reward.starsEarned} Sao Vàng ⭐</strong>!</> : 'Phần thưởng đang được lưu...'}
+            {reward || coinReward !== null
+              ? <CoinRewardVisual amount={reward?.coinsEarned ?? coinReward} size={64} />
+              : <CoinRewardVisual size={64} />}
           </p>
 
           <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -1188,8 +1215,13 @@ export default function MiniGame() {
                         gap: '8px'
                       }}
                     >
-                      <span style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <span>{item.word}</span>
+                      <span style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                        <img
+                          src={item.image || getVocabularyFallbackImage(item.word, item.meaning)}
+                          alt={item.word}
+                          title={item.word}
+                          style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '14px', display: 'block', filter: 'drop-shadow(0 6px 6px rgba(30, 64, 175, 0.12))' }}
+                        />
                       </span>
                       <span>🔊</span>
                     </div>
@@ -1265,12 +1297,6 @@ export default function MiniGame() {
                 color: '#075985'
               }}>
                 🔢 Bé hãy đếm các hình bên dưới rồi chọn số đúng nhé!<br />
-                <span style={{ display: 'block', fontSize: '17px' }}>
-                  How many {countQuestion.object.word.toLowerCase()}?
-                </span>
-                <span style={{ display: 'block', marginTop: '3px', fontSize: '16px' }}>
-                  Có bao nhiêu {countQuestion.object.meaning.toLowerCase()}?
-                </span>
                 <span style={{ display: 'block', marginTop: '4px', fontSize: '15px' }}>
                   Đã đúng: {countSuccessCount}/{countQueue.length || activeTopic.words.length} câu
                 </span>
@@ -1531,30 +1557,19 @@ export default function MiniGame() {
                       }}
                     >
                       {isOpen ? (
-                        card.type === 'WORD' || card.type === 'MEANING' ? (
-                          <div style={{
-                            fontFamily: 'Fredoka, sans-serif',
-                            fontSize: '25px',
-                            fontWeight: 800,
-                            color: '#1E293B'
-                          }}>
-                            {card.meaning || card.text}
-                          </div>
-                        ) : (
-                          <img
-                            src={card.image}
-                            alt="Card"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'contain',
-                              objectPosition: 'center',
-                              borderRadius: '12px',
-                              display: 'block',
-                              filter: 'drop-shadow(0 7px 7px rgba(30, 64, 175, 0.13))'
-                            }}
-                          />
-                        )
+                        <img
+                          src={card.image || getVocabularyFallbackImage(card.text || card.meaning || 'word', card.meaning)}
+                          alt={card.text || card.meaning || 'Vocabulary card'}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                            objectPosition: 'center',
+                            borderRadius: '12px',
+                            display: 'block',
+                            filter: 'drop-shadow(0 7px 7px rgba(30, 64, 175, 0.13))'
+                          }}
+                        />
                       ) : (
                         <div style={{ fontSize: '52px', color: '#FFFFFF' }}>
                           ❓
@@ -1620,12 +1635,6 @@ export default function MiniGame() {
                 <div>
                   <div style={{ fontSize: '13px', color: '#92400E', fontWeight: 700 }}>
                     Bấm loa để nghe phát âm:
-                  </div>
-                  <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '26px', fontWeight: 800, color: '#1E293B' }}>
-                    "{targetWord.word}"
-                  </div>
-                  <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '18px', fontWeight: 700, color: '#2563EB' }}>
-                    {targetWord.meaning}
                   </div>
                 </div>
               </div>

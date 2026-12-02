@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../middlewares/auth.middleware';
 import { normalizeAge } from '../config/age';
 import { sendPasswordResetOtp } from '../services/email.service';
+import { REWARD_CONFIG } from '../config/rewards';
 
 const PASSWORD_RESET_EXPIRY_MINUTES = 10;
 const MAX_OTP_ATTEMPTS = 5;
@@ -60,12 +61,22 @@ function toAuthUser(user: any) {
 
 async function linkChildrenToParent(parentId: number, parentEmail: string): Promise<void> {
     const [children]: any = await pool.query(
-        `SELECT id FROM users
+        `SELECT id, parent_id FROM users
          WHERE role = 'USER' AND LOWER(parent_email) = LOWER(?)`,
         [parentEmail]
     );
 
     for (const child of children) {
+        const [linkedParents]: any = await pool.query(
+            'SELECT parent_id FROM parent_children WHERE child_id = ? ORDER BY id ASC LIMIT 1',
+            [child.id]
+        );
+        const linkedParentId = linkedParents.length > 0 ? Number(linkedParents[0].parent_id) : null;
+        const accountParentId = child.parent_id ? Number(child.parent_id) : null;
+        if ((linkedParentId && linkedParentId !== parentId) || (accountParentId && accountParentId !== parentId)) {
+            continue;
+        }
+
         await pool.query(
             `INSERT IGNORE INTO parent_children (parent_id, child_id, relationship)
              VALUES (?, ?, 'Con')`,
@@ -524,10 +535,10 @@ export const updatePlacementLevel = async (req: Request, res: Response): Promise
         // Cập nhật độ tuổi / cấp độ phù hợp của bé vào database
         await pool.query('UPDATE users SET age_group = ? WHERE id = ?', [normalizedAgeGroup, targetId]);
 
-        // Thưởng ngay 20 sao và 50 xu khích lệ bé sau bài test đầu vào
+        // Thưởng một lần sau bài test đầu vào; giá trị lấy từ cấu hình chung.
         await pool.query(
-            'UPDATE user_rewards SET total_stars = total_stars + 20, total_coins = total_coins + 50 WHERE user_id = ?',
-            [targetId]
+            'UPDATE user_rewards SET total_stars = total_stars + ?, total_coins = total_coins + ? WHERE user_id = ?',
+            [REWARD_CONFIG.placement.stars, REWARD_CONFIG.placement.coins, targetId]
         );
 
         const [rows]: any = await pool.query('SELECT id, username, email, display_name, role, age_group FROM users WHERE id = ?', [targetId]);
@@ -539,8 +550,8 @@ export const updatePlacementLevel = async (req: Request, res: Response): Promise
             message: 'Đã hoàn thành khảo sát và xếp lớp thành công cho bé!',
             user,
             token,
-            starsEarned: 20,
-            coinsEarned: 50,
+            starsEarned: REWARD_CONFIG.placement.stars,
+            coinsEarned: REWARD_CONFIG.placement.coins,
             recommendedLevel: level,
             ageGroup: normalizedAgeGroup
         });

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { progressService } from '../../services/progressService';
 import { authService } from '../../services/authService';
 import { userDataService } from '../../services/userDataService';
-import type { UserRewardsData } from '../../types';
+import type { RewardConfig, UserRewardsData } from '../../types';
 import { sounds } from '../../utils/soundEffects';
 
 // ================= CÁC BẬC RANK GIẢI ĐẤU (DUOLINGO LEAGUES) =================
@@ -87,8 +87,8 @@ export const LEAGUE_RANKS: LeagueRank[] = [
   }
 ];
 
-export const getLeagueByStars = (stars: number): LeagueRank => {
-  return LEAGUE_RANKS.slice().reverse().find(r => stars >= r.minStars) || LEAGUE_RANKS[0];
+export const getLeagueByStars = (stars: number, ranks: LeagueRank[] = LEAGUE_RANKS): LeagueRank => {
+  return ranks.slice().reverse().find(r => stars >= r.minStars) || ranks[0];
 };
 
 // Sticker trạng thái cho bé
@@ -101,6 +101,7 @@ export default function Rewards() {
   const currentUser = authService.getCurrentUser();
   const [rewards, setRewards] = useState<UserRewardsData | null>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [rewardConfig, setRewardConfig] = useState<RewardConfig | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Sticker trạng thái hiện tại của bé
@@ -125,14 +126,24 @@ export default function Rewards() {
       setLeaderboard(data);
       setLoading(false);
     });
+    progressService.getRewardConfig().then(setRewardConfig).catch((error) => {
+      console.error('KhÃ´ng thá»ƒ táº£i cáº¥u hÃ¬nh ranking tá»« Backend:', error);
+    });
   }, [currentUser.id]);
 
   const totalStars = rewards?.total_stars ?? 0;
-  const currentLeague = getLeagueByStars(totalStars);
+  const activeLeagueRanks = LEAGUE_RANKS.map((rank) => {
+    const configuredRank = rewardConfig?.ranking.leagues.find((item) => item.id === rank.id);
+    return configuredRank
+      ? { ...rank, minStars: configuredRank.minStars, maxStars: configuredRank.maxStars }
+      : rank;
+  });
+  const getActiveLeagueByStars = (stars: number) => getLeagueByStars(stars, activeLeagueRanks);
+  const currentLeague = getActiveLeagueByStars(totalStars);
 
   // Tính số sao còn thiếu để thăng hạng tiếp theo
-  const currentLeagueIdx = LEAGUE_RANKS.findIndex(l => l.id === currentLeague.id);
-  const nextLeague = currentLeagueIdx < LEAGUE_RANKS.length - 1 ? LEAGUE_RANKS[currentLeagueIdx + 1] : null;
+  const currentLeagueIdx = activeLeagueRanks.findIndex(l => l.id === currentLeague.id);
+  const nextLeague = currentLeagueIdx < activeLeagueRanks.length - 1 ? activeLeagueRanks[currentLeagueIdx + 1] : null;
   const starsNeededForNext = nextLeague ? Math.max(0, nextLeague.minStars - totalStars) : 0;
   const progressToNext = nextLeague 
     ? Math.min(100, Math.round(((totalStars - currentLeague.minStars) / (nextLeague.minStars - currentLeague.minStars)) * 100))
@@ -191,7 +202,7 @@ export default function Rewards() {
           marginBottom: '20px',
           flexWrap: 'wrap'
         }}>
-          {LEAGUE_RANKS.map((rk) => {
+          {activeLeagueRanks.map((rk) => {
             const isUnlocked = totalStars >= rk.minStars;
             const isCurrent = currentLeague.id === rk.id;
 
@@ -387,7 +398,7 @@ export default function Rewards() {
               leaderboard.map((u, idx) => {
                 const rankNum = idx + 1;
                 const isMe = u.id === currentUser.id;
-                const userLeague = getLeagueByStars(u.total_stars);
+                const userLeague = getActiveLeagueByStars(u.total_stars);
 
                 let rankBadge: React.ReactNode = (
                   <span style={{ fontSize: '15px', fontWeight: 800, color: '#64748B', width: '28px', textAlign: 'center' }}>
@@ -777,14 +788,14 @@ export default function Rewards() {
                   padding: '14px',
                   textAlign: 'center'
                 }}>
-                  <div style={{ fontSize: '20px' }}>{getLeagueByStars(inspectedUser.stars).badge}</div>
+                  <div style={{ fontSize: '20px' }}>{getActiveLeagueByStars(inspectedUser.stars).badge}</div>
                   <div style={{
                     fontFamily: 'Fredoka, sans-serif',
                     fontSize: '16px',
                     fontWeight: 800,
-                    color: getLeagueByStars(inspectedUser.stars).color
+                    color: getActiveLeagueByStars(inspectedUser.stars).color
                   }}>
-                    {getLeagueByStars(inspectedUser.stars).name}
+                    {getActiveLeagueByStars(inspectedUser.stars).name}
                   </div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Giải Đấu Hiện Tại</div>
                 </div>

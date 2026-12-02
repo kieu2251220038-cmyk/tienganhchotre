@@ -679,7 +679,6 @@ export default function SpeakingAI() {
         visible={showCelebration}
         eventKey={celebrationKey}
         onDone={() => setShowCelebration(false)}
-        rewardCoins={10}
       />
       {reward && (
         <RewardPopup

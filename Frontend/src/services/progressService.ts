@@ -1,5 +1,5 @@
 import API from './api';
-import type { UserRewardsData } from '../types';
+import type { RewardConfig, UserRewardsData } from '../types';
 
 export interface LessonRewardResult {
   starsEarned: number;
@@ -10,6 +10,12 @@ export interface LessonRewardResult {
   totalCompleted: number;
   newBadges: string[];
   unlockedAvatars: { name: string; emoji: string }[];
+  isFirstTime: boolean;
+}
+
+export interface LessonRewardPreview {
+  starsEarned: number;
+  coinsEarned: number;
   isFirstTime: boolean;
 }
 
@@ -50,6 +56,11 @@ export const progressService = {
     return null;
   },
 
+  async getLessonRewardPreview(lessonId: number): Promise<LessonRewardPreview> {
+    const res = await API.get<LessonRewardPreview>(`/progress/reward-preview/${lessonId}`);
+    return res.data;
+  },
+
   async markVocabularyLearned(vocabularyId: number): Promise<void> {
     await API.post('/progress/vocabulary/learned', { vocabularyId });
   },
@@ -77,6 +88,11 @@ export const progressService = {
       console.error('Lỗi gọi getLeaderboard:', e);
     }
     return [];
+  },
+
+  async getRewardConfig(): Promise<RewardConfig> {
+    const res = await API.get<RewardConfig>('/progress/reward-config');
+    return res.data;
   },
 
   async getChestStatus(ageGroup: number): Promise<ChestStatus> {

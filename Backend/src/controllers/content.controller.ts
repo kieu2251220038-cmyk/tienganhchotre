@@ -205,18 +205,21 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
         // Lấy danh sách đáp án cho từng câu hỏi
         for (const q of questions) {
             const [answers]: any = await pool.query(
-                `SELECT a.*, m.file_url as media_url, v.meaning_vi
+                `SELECT a.*, m.file_url as media_url, v.meaning_vi,
+                        m_v_img.file_url AS vocabulary_image_url
                  FROM answers a
                  LEFT JOIN media_assets m ON a.media_id = m.id
                  LEFT JOIN vocabularies v
                    ON LOWER(TRIM(v.word)) = LOWER(TRIM(a.answer_text))
                   AND v.topic_id = ?
+                 LEFT JOIN media_assets m_v_img ON m_v_img.id = v.image_id
                  WHERE a.question_id = ?`,
                 [lesson.topic_id, q.id]
             );
             q.answers = answers.map((answer: any) => ({
                 ...answer,
-                media_url: toPublicMediaUrl(req, answer.media_url)
+                media_url: toPublicMediaUrl(req, answer.media_url),
+                image_url: toPublicMediaUrl(req, answer.vocabulary_image_url)
             }));
         }
 

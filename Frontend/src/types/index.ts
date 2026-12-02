@@ -245,6 +245,7 @@ export interface ChildSkillAssessment {
   strengths: string[];
   improvements: string[];
   recommendations: string[];
+  practicePlan: ChildPracticePlan;
   summary: {
     averageScore: number;
     completedLessons: number;
@@ -252,6 +253,39 @@ export interface ChildSkillAssessment {
     prioritySkill: string | null;
     message: string;
   };
+}
+
+export interface ChildPracticeStep {
+  durationMinutes: number;
+  title: string;
+  detail: string;
+}
+
+export interface ChildPracticeRecommendation {
+  key: string;
+  label: string;
+  title: string;
+  statusLabel: string;
+  priorityLabel: string;
+  score: number;
+  targetScore: number;
+  lessonsCompleted: number;
+  gapToTarget: number;
+  durationMinutes: number;
+  frequency: string;
+  objective: string;
+  rationale: string;
+  steps: ChildPracticeStep[];
+  parentSupport: string;
+}
+
+export interface ChildPracticePlan {
+  title: string;
+  subtitle: string;
+  totalMinutes: number;
+  target: string;
+  note: string;
+  recommendations: ChildPracticeRecommendation[];
 }
 
 export interface Vocabulary {
@@ -271,6 +305,7 @@ export interface Answer {
   meaning_vi?: string;
   media_id?: number;
   media_url?: string;
+  image_url?: string;
   is_correct: boolean | number;
 }
 
@@ -301,6 +336,29 @@ export interface AvatarItem {
   unlocked: boolean;
 }
 
+export interface RewardConfig {
+  lesson: {
+    standardStars: number;
+    gameStars: number;
+    repeatStarsDivisor: number;
+    coinsPerStar: number;
+  };
+  chest: {
+    stars: number;
+    coins: number;
+  };
+  placement: {
+    stars: number;
+    coins: number;
+  };
+  ranking: {
+    metric: string;
+    leaderboardLimit: number;
+    promotionTop: number;
+    leagues: Array<{ id: string; minStars: number; maxStars: number }>;
+  };
+}
+
 export interface UserRewardsData {
   user: User;
   total_stars: number;
@@ -309,4 +367,5 @@ export interface UserRewardsData {
   badges: UserBadge[];
   completed_lessons: { lesson_id: number; status: string; score: number }[];
   avatar_items?: AvatarItem[];
+  rewardConfig?: RewardConfig;
 }

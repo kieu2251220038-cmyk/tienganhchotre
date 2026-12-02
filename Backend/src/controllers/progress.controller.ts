@@ -1,6 +1,7 @@
 
 import { Request, Response } from 'express';
 import pool from '../config/database';
+import { REWARD_CONFIG } from '../config/rewards';
 
 // =================== BADGE DEFINITIONS ===================
 interface BadgeDef {
@@ -33,6 +34,47 @@ export const AVATAR_ITEMS = [
     { id: 7, name: 'Phù Thủy Thông Minh', emoji: '🧙', cost_stars: 150, description: 'Đạt 150 ngôi sao' },
 ];
 
+interface LessonRewardPreview {
+    firstTimeStars: number;
+    starsEarned: number;
+    coinsEarned: number;
+    isFirstTime: boolean;
+    existingProgressId: number | null;
+}
+
+const calculateLessonReward = async (userId: number, lessonId: number): Promise<LessonRewardPreview | null> => {
+    const [lessonRows]: any = await pool.query(
+        `SELECT l.lesson_type, mg.game_type
+         FROM lessons l
+         LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
+         WHERE l.id = ?`,
+        [lessonId]
+    );
+    if (lessonRows.length === 0) return null;
+
+    const lesson = lessonRows[0];
+    const firstTimeStars = lesson.lesson_type === 'GAME' && lesson.game_type && lesson.game_type !== 'MATCHING_PAIRS'
+        ? REWARD_CONFIG.lesson.gameStars
+        : REWARD_CONFIG.lesson.standardStars;
+
+    const [existing]: any = await pool.query(
+        'SELECT id FROM user_progress WHERE user_id = ? AND lesson_id = ?',
+        [userId, lessonId]
+    );
+    const isFirstTime = existing.length === 0;
+    const starsEarned = isFirstTime
+        ? firstTimeStars
+        : Math.floor(firstTimeStars / REWARD_CONFIG.lesson.repeatStarsDivisor);
+
+    return {
+        firstTimeStars,
+        starsEarned,
+        coinsEarned: starsEarned * REWARD_CONFIG.lesson.coinsPerStar,
+        isFirstTime,
+        existingProgressId: existing[0]?.id ?? null
+    };
+};
+
 // 1. Cập nhật tiến độ học tập — trả về chi tiết phần thưởng
 export const completeLesson = async (req: Request, res: Response): Promise<void> => {
     const userId = Number(req.user?.id);
@@ -46,36 +88,17 @@ export const completeLesson = async (req: Request, res: Response): Promise<void>
 
     const safeScore = Number.isFinite(requestedScore) ? Math.max(0, requestedScore) : 0;
     try {
-        // Phần thưởng được tính từ dữ liệu bài học trên server, không tin starsEarned từ trình duyệt.
-        const [lessonRows]: any = await pool.query(
-            `SELECT l.lesson_type, mg.game_type
-             FROM lessons l
-             LEFT JOIN mini_games mg ON mg.id = l.mini_game_id
-             WHERE l.id = ?`,
-            [lessonId]
-        );
-        if (lessonRows.length === 0) {
+        const rewardPreview = await calculateLessonReward(userId, lessonId);
+        if (!rewardPreview) {
             res.status(404).json({ message: 'Không tìm thấy bài học.' });
             return;
         }
 
-        const lesson = lessonRows[0];
-        const firstTimeStars = lesson.lesson_type === 'GAME' && lesson.game_type && lesson.game_type !== 'MATCHING_PAIRS'
-            ? 5
-            : 3;
-
         // --- Lưu hoặc cập nhật user_progress ---
-        const [existing]: any = await pool.query(
-            'SELECT id, score FROM user_progress WHERE user_id = ? AND lesson_id = ?',
-            [userId, lessonId]
-        );
-
-        const isFirstTime = existing.length === 0;
-
-        if (existing.length > 0) {
+        if (rewardPreview.existingProgressId !== null) {
             await pool.query(
                 'UPDATE user_progress SET status = "COMPLETED", score = GREATEST(score, ?), completed_at = NOW() WHERE id = ?',
-                [safeScore, existing[0].id]
+                [safeScore, rewardPreview.existingProgressId]
             );
         } else {
             await pool.query(
@@ -85,8 +108,9 @@ export const completeLesson = async (req: Request, res: Response): Promise<void>
         }
 
         // --- Tính toán stars/coins ---
-        const actualStars = isFirstTime ? firstTimeStars : Math.floor(firstTimeStars / 2);
-        const coinsEarned = actualStars * 10;
+        const actualStars = rewardPreview.starsEarned;
+        const coinsEarned = rewardPreview.coinsEarned;
+        const isFirstTime = rewardPreview.isFirstTime;
 
         // --- Cập nhật user_rewards và tính streak ---
         const [rewards]: any = await pool.query(
@@ -180,6 +204,33 @@ export const completeLesson = async (req: Request, res: Response): Promise<void>
     }
 };
 
+export const getLessonRewardPreview = async (req: Request, res: Response): Promise<void> => {
+    const userId = Number(req.user?.id);
+    const lessonId = Number(req.params.lessonId);
+
+    if (!Number.isInteger(userId) || userId <= 0 || !Number.isInteger(lessonId) || lessonId <= 0) {
+        res.status(400).json({ message: 'Invalid lesson reward preview request.' });
+        return;
+    }
+
+    try {
+        const rewardPreview = await calculateLessonReward(userId, lessonId);
+        if (!rewardPreview) {
+            res.status(404).json({ message: 'Lesson not found.' });
+            return;
+        }
+
+        res.status(200).json({
+            starsEarned: rewardPreview.starsEarned,
+            coinsEarned: rewardPreview.coinsEarned,
+            isFirstTime: rewardPreview.isFirstTime
+        });
+    } catch (error) {
+        console.error('Error calculating lesson reward preview:', error);
+        res.status(500).json({ message: 'Unable to calculate lesson reward preview.' });
+    }
+};
+
 // Ghi nhận một từ vựng bé đã học qua thẻ Flashcard.
 export const markVocabularyLearned = async (req: Request, res: Response): Promise<void> => {
     const userId = Number(req.user?.id);
@@ -261,12 +312,17 @@ export const getUserRewards = async (req: Request, res: Response): Promise<void>
             current_streak: rewards.current_streak || 0,
             badges: badgeRows || [],
             completed_lessons: progressRows || [],
-            avatar_items: unlockedAvatarItems
+            avatar_items: unlockedAvatarItems,
+            rewardConfig: REWARD_CONFIG
         });
     } catch (error) {
         console.error('Lỗi chi tiết khi lấy rewards:', error);
         res.status(500).json({ message: 'Lỗi hệ thống' });
     }
+};
+
+export const getRewardConfig = async (_req: Request, res: Response): Promise<void> => {
+    res.status(200).json(REWARD_CONFIG);
 };
 
 // 3. Lấy bảng xếp hạng các bạn nhỏ đua rank giải đấu
@@ -282,7 +338,7 @@ export const getLeaderboard = async (req: Request, res: Response): Promise<void>
              LEFT JOIN user_rewards r ON u.id = r.user_id
              WHERE u.role = 'USER'
              ORDER BY total_stars DESC, current_streak DESC
-             LIMIT 30`
+             LIMIT ${REWARD_CONFIG.ranking.leaderboardLimit}`
         );
         res.status(200).json(rows);
     } catch (error) {

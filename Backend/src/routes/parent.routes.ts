@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
     getChildren,
     linkChild,
+    unlinkChild,
     createChild,
     getChildOverview,
     getChildActivityLog,
@@ -25,6 +26,7 @@ router.get('/:parentId/children', getChildren);
 // Liên kết con em an toàn hoặc tạo hồ sơ con mới
 router.post('/children/link', linkChild);
 router.post('/children/create', createChild);
+router.delete('/children/:childId', unlinkChild);
 router.post('/:parentId/children', linkChild);
 
 // Chi tiết học tập từng con (yêu cầu quyền sở hữu hồ sơ trẻ)

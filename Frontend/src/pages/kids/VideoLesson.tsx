@@ -120,7 +120,9 @@ export default function VideoLesson() {
               gap: '8px'
             }}>
               <span>🎉</span>
-              <span>Tuyệt vời! Bé đã nhận được +3 Ngôi Sao ⭐ và hoàn thành bài học video!</span>
+              <span>{reward
+                ? `Tuyệt vời! Bé đã nhận được +${reward.starsEarned} Ngôi Sao ⭐ và +${reward.coinsEarned} Xu 🪙 sau khi hoàn thành bài học video!`
+                : 'Bé đã hoàn thành bài học video. Phần thưởng đang được lưu...'}</span>
             </div>
           )}
         </div>

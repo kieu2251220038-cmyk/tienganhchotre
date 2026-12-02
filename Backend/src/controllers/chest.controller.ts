@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
 import pool from '../config/database';
-
-const CHEST_REWARD_STARS = 10;
-const CHEST_REWARD_COINS = 100;
+import { REWARD_CONFIG } from '../config/rewards';
 
 function getUserId(req: Request): number | null {
     const userId = Number(req.user?.id);
@@ -146,7 +144,7 @@ export const claimChest = async (req: Request, res: Response): Promise<void> => 
             `INSERT IGNORE INTO user_chest_claims
              (user_id, age_group, reward_stars, reward_coins)
              VALUES (?, ?, ?, ?)`,
-            [userId, ageGroup, CHEST_REWARD_STARS, CHEST_REWARD_COINS]
+            [userId, ageGroup, REWARD_CONFIG.chest.stars, REWARD_CONFIG.chest.coins]
         );
         const nextAge = ageGroup < 8 ? ageGroup + 1 : null;
         if (nextAge) await unlockNextAge(connection, userId, nextAge);
@@ -174,7 +172,7 @@ export const claimChest = async (req: Request, res: Response): Promise<void> => 
              ON DUPLICATE KEY UPDATE
                total_stars = total_stars + VALUES(total_stars),
                total_coins = total_coins + VALUES(total_coins)`,
-            [userId, CHEST_REWARD_STARS, CHEST_REWARD_COINS]
+            [userId, REWARD_CONFIG.chest.stars, REWARD_CONFIG.chest.coins]
         );
 
         const totals = await getRewardTotals(connection, userId);
@@ -184,8 +182,8 @@ export const claimChest = async (req: Request, res: Response): Promise<void> => 
             ageGroup,
             claimed: true,
             alreadyClaimed: false,
-            rewardStars: CHEST_REWARD_STARS,
-            rewardCoins: CHEST_REWARD_COINS,
+            rewardStars: REWARD_CONFIG.chest.stars,
+            rewardCoins: REWARD_CONFIG.chest.coins,
             ...totals,
             nextAge,
             levelUpMessage: buildLevelMessage(ageGroup)

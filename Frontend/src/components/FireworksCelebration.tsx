@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
+import CoinRewardVisual from './CoinRewardVisual';
 
 interface FireworksCelebrationProps {
   visible: boolean;
   eventKey: number;
   onDone: () => void;
-  rewardCoins?: number;
+  coinReward?: number | null;
 }
 
 const burstColors = ['#58CC02', '#1CB0F6', '#FFC800', '#FF4B4B', '#CE82FF'];
@@ -17,7 +18,7 @@ const burstPositions = [
 ];
 const confettiColors = ['#58CC02', '#1CB0F6', '#FFC800', '#FF4B4B', '#CE82FF', '#FF8A00'];
 
-export default function FireworksCelebration({ visible, eventKey, onDone, rewardCoins }: FireworksCelebrationProps) {
+export default function FireworksCelebration({ visible, eventKey, onDone, coinReward }: FireworksCelebrationProps) {
   useEffect(() => {
     if (!visible) return undefined;
     const timer = window.setTimeout(onDone, 1600);
@@ -71,10 +72,11 @@ export default function FireworksCelebration({ visible, eventKey, onDone, reward
           animation: fireworksMessage 1.6s ease-out forwards;
         }
         .fireworks-coin-message {
-          min-width: 220px;
+          min-width: 340px;
+          padding: 18px 34px;
           text-align: center;
           color: #CA8A04;
-          font-size: 48px;
+          font-size: 58px;
         }
         .fireworks-burst {
           position: absolute;
@@ -134,8 +136,12 @@ export default function FireworksCelebration({ visible, eventKey, onDone, reward
         />
       ))}
 
-      <div className={`fireworks-message${rewardCoins !== undefined ? ' fireworks-coin-message' : ''}`}>
-        {rewardCoins !== undefined ? `+${rewardCoins} 🪙` : '🎉 Chính xác! Bé giỏi quá! ✨'}
+      <div className={`fireworks-message${typeof coinReward === 'number' ? ' fireworks-coin-message' : ''}`}>
+        {typeof coinReward === 'number' ? (
+          <>
+            <CoinRewardVisual amount={coinReward} size={96} /> <span aria-hidden="true">✨</span>
+          </>
+        ) : '🎉 Correct! Great job! ✨'}
       </div>
     </div>
   );

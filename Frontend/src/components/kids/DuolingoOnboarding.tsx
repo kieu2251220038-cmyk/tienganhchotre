@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cancelSpeech, scheduleBilingual, sounds, speakBilingual } from '../../utils/soundEffects';
+import { cancelSpeech, scheduleEnglish, sounds, speakEnglish } from '../../utils/soundEffects';
 import { authService } from '../../services/authService';
 import { userDataService } from '../../services/userDataService';
-import { placementService } from '../../services/placementService';
+import { placementService, type PlacementQuestion } from '../../services/placementService';
 import { getVocabularyDisplayImage } from '../../utils/vocabularyVisuals';
 import bookImage from '../../assets/vocabulary/book.png';
 import storyImage from '../../assets/vocabulary/story.png';
@@ -30,99 +30,84 @@ export interface DailyGoalOption {
   badgeColor: string;
 }
 
-export interface PlacementQuestion {
-  id: number;
-  promptVi: string;
-  promptEn: string;
-  speakText: string;
-  image: string;
-  hint?: string;
-  options: {
-    text: string;
-    subText: string;
-    emoji: string;
-    isCorrect: boolean;
-  }[];
-}
-
-// 5 Mục tiêu học tập phong cách Duolingo
+// Five Duolingo-style learning goals.
 const LEARNING_GOALS: LearningGoal[] = [
   {
     id: 'grade_1',
     image: bookImage,
     shortDesc: 'Chữ cái • từ vựng cơ bản',
     emoji: '🎓',
-    title: 'Chuẩn bị vào lớp 1 & Đạt điểm cao',
-    desc: 'Xây nền tảng phát âm bảng chữ cái A-B-C và từ vựng trường lớp chuẩn quốc tế.',
+    title: 'Sẵn sàng đến trường và đạt kết quả tốt',
+    desc: 'Xây dựng nền tảng vững chắc về âm chữ cái và từ vựng trong lớp học.',
     badge: 'Phổ biến nhất'
   },
   {
     id: 'cartoons',
     image: storyImage,
-    shortDesc: 'Phim, nhạc và câu chuyện',
+    shortDesc: 'Hoạt hình, âm nhạc và truyện',
     emoji: '🎬',
-    title: 'Xem phim hoạt hình & Nghe nhạc thiếu nhi',
-    desc: 'Hiểu trọn vẹn Peppa Pig, Frozen, Disney mà không cần ba mẹ dịch nghĩa.',
+    title: 'Thưởng thức hoạt hình và nhạc thiếu nhi',
+    desc: 'Hiểu các chương trình, bài hát và câu chuyện yêu thích mà không cần dịch.',
     badge: 'Bé yêu thích'
   },
   {
     id: 'brain_power',
     image: headImage,
-    shortDesc: 'Tư duy và phản xạ ngôn ngữ',
+    shortDesc: 'Tư duy và kỹ năng ngôn ngữ',
     emoji: '🧠',
-    title: 'Kích thích trí tuệ & Tư duy ngôn ngữ',
-    desc: 'Kích hoạt vùng não ngôn ngữ trong "giai đoạn vàng" 3 – 8 tuổi của bé.',
-    badge: 'Chuyên gia khuyên'
+    title: 'Phát triển tư duy ngôn ngữ',
+    desc: 'Phát triển kỹ năng ngôn ngữ trong giai đoạn quan trọng từ 3–8 tuổi.',
+    badge: 'Chuyên gia đề xuất'
   },
   {
     id: 'confidence',
     image: helloImage,
-    shortDesc: 'Nói tự nhiên, tự tin hơn',
+    shortDesc: 'Nói tự nhiên và tự tin',
     emoji: '🌍',
-    title: 'Tự tin kết bạn & Giao tiếp quốc tế',
-    desc: 'Nói tiếng Anh tự nhiên, phản xạ nhanh và dạn dĩ khi gặp người nước ngoài.'
+    title: 'Kết bạn và giao tiếp toàn cầu',
+    desc: 'Nói tiếng Anh tự nhiên, phản hồi nhanh và tự tin khi giao tiếp.'
   },
   {
     id: 'play_and_learn',
     image: toyBallImage,
-    shortDesc: 'Flashcard, game và khám phá',
+    shortDesc: 'Thẻ học, trò chơi và khám phá',
     emoji: '🎮',
-    title: 'Vừa chơi vừa học, khám phá thế giới',
-    desc: 'Học vui nhộn qua flashcard, minigame, tích lũy sao mở rương kho báu.'
+    title: 'Học qua vui chơi và khám phá',
+    desc: 'Học bằng thẻ học và mini game trong khi nhận phần thưởng.'
   }
 ];
 
-// Cam kết thời gian hàng ngày
+// Daily learning commitments.
 const DAILY_GOALS: DailyGoalOption[] = [
-  { minutes: 5, label: '5 phút / ngày', shortSubLabel: 'Nhẹ nhàng', subLabel: 'Dễ dàng (Khởi động nhẹ nhàng)', badgeColor: '#10B981' },
-  { minutes: 10, label: '10 phút / ngày', shortSubLabel: 'Khuyên dùng ⭐', subLabel: 'Vừa sức (Được khuyên dùng ⭐)', badgeColor: '#3B82F6' },
-  { minutes: 15, label: '15 phút / ngày', shortSubLabel: 'Chăm chỉ', subLabel: 'Chăm chỉ (Tiến bộ vượt trội)', badgeColor: '#F59E0B' },
-  { minutes: 20, label: '20 phút / ngày', shortSubLabel: 'Bứt phá', subLabel: 'Siêu nhí (Bứt phá thần tốc)', badgeColor: '#EF4444' }
+  { minutes: 5, label: '5 phút / ngày', shortSubLabel: 'Bắt đầu nhẹ nhàng', subLabel: 'Bắt đầu nhẹ nhàng', badgeColor: '#10B981' },
+  { minutes: 10, label: '10 phút / ngày', shortSubLabel: 'Đề xuất ⭐', subLabel: 'Đề xuất ⭐', badgeColor: '#3B82F6' },
+  { minutes: 15, label: '15 phút / ngày', shortSubLabel: 'Tiếp tục cố gắng', subLabel: 'Tiếp tục cố gắng', badgeColor: '#F59E0B' },
+  { minutes: 20, label: '20 phút / ngày', shortSubLabel: 'Tiến bộ vượt bậc', subLabel: 'Tiến bộ vượt bậc', badgeColor: '#EF4444' }
 ];
 
-// 4 Câu hỏi bài mồi sinh động
+// Four lively placement questions.
 export default function DuolingoOnboarding() {
   const navigate = useNavigate();
 
-  // Các bước: GOALS -> PLACEMENT_TEST -> RESULT -> CREATE_PROFILE -> SUCCESS
+  // Steps: GOALS -> PLACEMENT_TEST -> RESULT -> CREATE_PROFILE -> SUCCESS
   const [step, setStep] = useState<'GOALS' | 'PLACEMENT_TEST' | 'RESULT' | 'CREATE_PROFILE' | 'SUCCESS'>('GOALS');
   const [placementQuestions, setPlacementQuestions] = useState<PlacementQuestion[]>([]);
   const [isLoadingPlacementQuestions, setIsLoadingPlacementQuestions] = useState(false);
   const [placementQuestionsError, setPlacementQuestionsError] = useState('');
 
-  // Step 1: Mục tiêu
+  // Step 1: Goals
   const [selectedGoal, setSelectedGoal] = useState<string>('grade_1');
   const [dailyMinutes, setDailyMinutes] = useState<number>(10);
 
-  // Step 2: Bài mồi test
+  // Step 2: Placement test
   const [currentQIndex, setCurrentQIndex] = useState<number>(0);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
   const [isChecked, setIsChecked] = useState<boolean>(false);
   const [score, setScore] = useState<number>(0);
 
-  // Step 3: Tạo hồ sơ bé
+  // Step 3: Create profile
   const [childAge, setChildAge] = useState<string>('5');
-  const [displayName, setDisplayName] = useState<string>('Bé Bắp');
+  const [displayName, setDisplayName] = useState<string>('Alex');
   const [childEmail, setChildEmail] = useState<string>('');
   const [parentEmail, setParentEmail] = useState<string>('');
   const [username, setUsername] = useState<string>('bebap2026');
@@ -130,7 +115,7 @@ export default function DuolingoOnboarding() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
-  // Level khuyến nghị sau bài test
+  // Recommended level after the placement test.
   const [recommendedLevel, setRecommendedLevel] = useState<{
     age: string;
     title: string;
@@ -138,12 +123,12 @@ export default function DuolingoOnboarding() {
     badgeEmoji: string;
   }>({
     age: '5',
-    title: 'Bậc 3: Tự Tin Giao Tiếp (5 Tuổi)',
-    desc: 'Bé nhận biết từ vựng rất tốt! Bé sẽ làm quen gia đình, bạn bè, trường lớp và câu ngắn!',
+    title: 'Cấp độ 3: Giao tiếp tự tin (5 tuổi)',
+    desc: 'Bé nhận biết từ vựng rất tốt! Hãy bắt đầu với gia đình, bạn bè, trường học và câu ngắn.',
     badgeEmoji: '🐼'
   });
 
-  // ================= XỬ LÝ STEP 1: CHỌN MỤC TIÊU =================
+  // ================= STEP 1: SELECT GOAL =================
   const handleProceedToTest = async () => {
     sounds.playClick();
     setPlacementQuestionsError('');
@@ -158,24 +143,23 @@ export default function DuolingoOnboarding() {
       setSelectedOptionIndex(null);
       setIsChecked(false);
       setScore(0);
-    // Tự động phát âm câu hỏi 1
-    scheduleBilingual(questions[0].speakText || questions[0].promptEn, questions[0].promptVi, 400);
+      scheduleEnglish(questions[0].speakText || questions[0].promptEn, 400);
     } catch (error) {
-      setPlacementQuestionsError(error instanceof Error ? error.message : 'Không thể tải câu hỏi khảo sát từ Backend.');
+      setPlacementQuestionsError(error instanceof Error ? error.message : 'Không thể tải câu hỏi từ máy chủ.');
     } finally {
       setIsLoadingPlacementQuestions(false);
     }
   };
 
-  // ================= XỬ LÝ STEP 2: BÀI MỒI TEST =================
+  // ================= STEP 2: PLACEMENT TEST =================
   const currentQ = placementQuestions[currentQIndex];
   const correctOption = currentQ?.options.find((option) => option.isCorrect);
   const questionImage = currentQ?.image || (correctOption
-    ? getVocabularyDisplayImage(correctOption.text, undefined, correctOption.subText)
+    ? getVocabularyDisplayImage(correctOption.text)
     : '');
 
   const speakQuestion = (question: PlacementQuestion) => {
-    void speakBilingual(question.speakText || question.promptEn, question.promptVi);
+    void speakEnglish(question.speakText || question.promptEn);
   };
 
   const handleSelectOption = (idx: number) => {
@@ -184,8 +168,7 @@ export default function DuolingoOnboarding() {
     if (!option) return;
     sounds.playClick();
     setSelectedOptionIndex(idx);
-    // Phát âm từ vựng tương ứng
-    void speakBilingual(option.text, option.subText);
+    void speakEnglish(option.text);
   };
 
   const handleCheckAnswer = () => {
@@ -211,26 +194,26 @@ export default function DuolingoOnboarding() {
       setSelectedOptionIndex(null);
       setIsChecked(false);
       const nextQuestion = placementQuestions[nextIdx];
-      scheduleBilingual(nextQuestion.speakText || nextQuestion.promptEn, nextQuestion.promptVi, 300);
+      scheduleEnglish(nextQuestion.speakText || nextQuestion.promptEn, 300);
     } else {
-      // Kết thúc bài test, tính điểm và xếp lớp
+      // Finish the test, calculate the score, and recommend a level.
       const finalScore = score + (selectedOptionIndex !== null && currentQ.options[selectedOptionIndex]?.isCorrect ? 1 : 0);
       sounds.playVictory();
 
       let recAge = '3';
-      let recTitle = 'Bậc 1: Khám Phá Mầm Non (3 - 4 Tuổi)';
-      let recDesc = 'Bé sẽ bắt đầu với Bảng chữ cái A-B-C, thế giới sắc màu và những bài hát vui nhộn!';
+      let recTitle = 'Cấp độ 1: Bé khám phá (3–4 tuổi)';
+      let recDesc = 'Bắt đầu với chữ cái, màu sắc và những bài hát vui nhộn.';
       let recEmoji = '🐣';
 
       if (finalScore >= 4) {
         recAge = '7';
-        recTitle = 'Bậc 5: Siêu Nhí Khám Phá (7 - 8 Tuổi)';
-        recDesc = 'Bé có phản xạ tiếng Anh rất tuyệt vời! Bé sẽ học câu giao tiếp, đọc hiểu và khám phá thế giới!';
+        recTitle = 'Cấp độ 5: Bé siêu khám phá (7–8 tuổi)';
+        recDesc = 'Khả năng cảm nhận tiếng Anh tuyệt vời! Hãy khám phá hội thoại, đọc hiểu và thế giới xung quanh.';
         recEmoji = '🦁';
       } else if (finalScore >= 2) {
         recAge = '5';
-        recTitle = 'Bậc 3: Tự Tin Giao Tiếp (5 - 6 Tuổi)';
-        recDesc = 'Bé nhận biết rất nhanh các đồ vật xung quanh! Bé sẽ học gia đình, số đếm và câu ngắn!';
+        recTitle = 'Cấp độ 3: Giao tiếp tự tin (5–6 tuổi)';
+        recDesc = 'Nhận biết nhanh các đồ vật hằng ngày khi học về gia đình, số đếm và câu ngắn.';
         recEmoji = '🐼';
       }
 
@@ -242,7 +225,7 @@ export default function DuolingoOnboarding() {
         badgeEmoji: recEmoji
       });
 
-      // Tự động sinh username gợi ý
+      // Generate a suggested username.
       const randomSuffix = Math.floor(100 + Math.random() * 900);
       setUsername(`be${recAge}_${randomSuffix}`);
 
@@ -250,37 +233,37 @@ export default function DuolingoOnboarding() {
     }
   };
 
-  // ================= XỬ LÝ STEP 3: TẠO HỒ SƠ & BẮT ĐẦU =================
+  // ================= STEP 3: CREATE PROFILE & START =================
   const handleCreateProfileAndLaunch = async (e: React.FormEvent) => {
     e.preventDefault();
     sounds.playClick();
     setErrorMsg('');
 
     if (!childEmail.trim() || !parentEmail.trim()) {
-      setErrorMsg('Vui lòng nhập email riêng của bé và email phụ huynh!');
+      setErrorMsg('Vui lòng nhập email riêng cho bé và phụ huynh.');
       return;
     }
     if (childEmail.trim().toLowerCase() === parentEmail.trim().toLowerCase()) {
-      setErrorMsg('Email của bé và email phụ huynh phải là hai email khác nhau!');
+      setErrorMsg('Email của bé và phụ huynh phải khác nhau.');
       return;
     }
     if (!displayName.trim()) {
-      setErrorMsg('Vui lòng nhập tên gọi thân mật của bé!');
+      setErrorMsg('Vui lòng nhập tên của bé.');
       return;
     }
     if (!username.trim() || username.length < 3) {
-      setErrorMsg('Tên đăng nhập cần có ít nhất 3 ký tự!');
+      setErrorMsg('Tên đăng nhập phải có ít nhất 3 ký tự.');
       return;
     }
     if (!password.trim() || password.length < 4) {
-      setErrorMsg('Mật khẩu cần ít nhất 4 ký tự để an toàn!');
+      setErrorMsg('Mật khẩu phải có ít nhất 4 ký tự.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // 1. Đăng ký tài khoản người dùng vào Backend MySQL
-      await authService.register(
+      // 1. Register the learner account through the backend.
+      const registeredUser = await authService.register(
         childEmail.trim(),
         parentEmail.trim(),
         username.trim(),
@@ -290,24 +273,31 @@ export default function DuolingoOnboarding() {
         dailyMinutes
       );
 
-      // 2. Lưu trạng thái onboarding và bậc mở khóa trên Backend
+      // 2. Save the placement result and receive the server-calculated reward.
       const ageNum = Math.max(3, Math.min(8, Number(childAge) || 3));
+      const placementResult = await placementService.saveResult(registeredUser.id, recommendedLevel.title, ageNum, score);
+      authService.setCurrentUser(placementResult.user, placementResult.token);
+
+      // 3. Save onboarding state and the unlocked level through the backend.
       await userDataService.updatePreferences({
         onboarding_completed: true,
         unlocked_age: ageNum
       });
 
-      // 3. Âm thanh chiến thắng & chuyển sang bước thành công
+      // 4. Play the success sound and show the success step.
       sounds.playVictory();
       setStep('SUCCESS');
 
-      // 4. Chuyển thẳng vào Dashboard sau 1 giây hiệu ứng
+      // 5. Go to the dashboard after the short animation.
       setTimeout(() => {
         navigate('/dashboard');
       }, 1200);
     } catch (err: unknown) {
       sounds.playWrong();
-      setErrorMsg((err as Error).message || 'Tên đăng nhập đã có người sử dụng. Bé hãy thử tên khác nhé!');
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      setErrorMsg(status === 409
+        ? 'Tên đăng nhập hoặc email đã được sử dụng. Vui lòng thử lại.'
+        : 'Không thể hoàn tất hồ sơ. Vui lòng kiểm tra thông tin và thử lại.');
     } finally {
       setIsSubmitting(false);
     }
@@ -348,10 +338,10 @@ export default function DuolingoOnboarding() {
               color: '#58CC02',
               lineHeight: 1.1
             }}>
-              Kids English
+              Tiếng Anh cho bé
             </div>
             <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 700 }}>
-              Khảo sát & Xếp lớp vui vẻ
+              Kiểm tra và học thật vui
             </div>
           </div>
         </div>
@@ -395,7 +385,7 @@ export default function DuolingoOnboarding() {
         </button>
       </div>
 
-      {/* ================= STEP 1: BẠN MUỐN HỌC TIẾNG ANH ĐỂ LÀM GÌ? ================= */}
+      {/* ================= STEP 1: LEARNING GOALS ================= */}
       {step === 'GOALS' && (
         <div style={{ padding: '36px 32px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
           {/* Mascot Greeting */}
@@ -418,10 +408,10 @@ export default function DuolingoOnboarding() {
                 color: '#365314',
                 margin: '0 0 6px 0'
               }}>
-                Bé muốn học để làm gì? ✨
+                Bé muốn học gì nào? ✨
               </h2>
               <p style={{ margin: 0, fontSize: '15px', color: '#4D7C0F', fontWeight: 600 }}>
-                Chọn một mục tiêu nhé!
+                Hãy chọn mục tiêu học tập nhé!
               </p>
             </div>
           </div>
@@ -517,7 +507,7 @@ export default function DuolingoOnboarding() {
               alignItems: 'center',
               gap: '8px'
             }}>
-              <span>⏱️</span> Mỗi ngày bé học bao lâu?
+              <span>⏱️</span> Mỗi ngày bé muốn học trong bao lâu?
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
               {DAILY_GOALS.map((dg) => {
@@ -584,14 +574,14 @@ export default function DuolingoOnboarding() {
                 gap: '14px'
               }}
             >
-              <span>BẮT ĐẦU (+20 ⭐)</span>
+              <span>BẮT ĐẦU (+10 ⭐)</span>
               <span style={{ fontSize: '30px', lineHeight: 1, fontWeight: 900 }} aria-hidden="true">➜</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* ================= STEP 2: BÀI MỒI THỬ THÁCH (4 CÂU HỎI) ================= */}
+      {/* ================= STEP 2: PLACEMENT TEST ================= */}
       {step === 'PLACEMENT_TEST' && currentQ && (
         <div style={{ padding: '26px 32px 110px 32px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {/* Header question status */}
@@ -643,7 +633,7 @@ export default function DuolingoOnboarding() {
               margin: '0 0 6px 0',
               lineHeight: 1.25
             }}>
-              {currentQ.promptVi}
+              {currentQ.promptEn}
             </h2>
             <div style={{
               fontSize: '18px',
@@ -653,7 +643,7 @@ export default function DuolingoOnboarding() {
               alignItems: 'center',
               gap: '8px'
             }}>
-              <span>{currentQ.promptEn}</span>
+              <span>Chọn đáp án phù hợp với hình ảnh.</span>
             </div>
           </div>
 
@@ -670,7 +660,7 @@ export default function DuolingoOnboarding() {
             fontWeight: 700
           }}>
             <span>💡</span>
-            <span>Gợi ý: {currentQ.hint || 'nhìn hình, chọn từ đúng.'}</span>
+            <span>Gợi ý: {currentQ.hint || 'Hãy nhìn hình ảnh và chọn từ đúng.'}</span>
           </div>
 
           {/* Question Image */}
@@ -746,7 +736,7 @@ export default function DuolingoOnboarding() {
                   }}
                 >
                   <img
-                    src={getVocabularyDisplayImage(opt.text, undefined, opt.subText)}
+                    src={getVocabularyDisplayImage(opt.text)}
                     alt=""
                     loading="lazy"
                     style={{ width: '118px', height: '92px', objectFit: 'cover', borderRadius: '14px', display: 'block' }}
@@ -759,9 +749,6 @@ export default function DuolingoOnboarding() {
                       color: '#0F172A'
                     }}>
                       {opt.text}
-                    </div>
-                    <div style={{ fontSize: '13px', color: '#64748B', fontWeight: 600 }}>
-                      {opt.subText}
                     </div>
                   </div>
                 </button>
@@ -795,7 +782,7 @@ export default function DuolingoOnboarding() {
             {!isChecked ? (
               <>
                 <div style={{ fontSize: '14px', color: '#64748B', fontWeight: 600 }}>
-                  👉 Nhìn hình, chọn từ đúng nhé!
+                  👉 Hãy nhìn hình ảnh và chọn từ đúng.
                 </div>
                 <button
                   onClick={handleCheckAnswer}
@@ -813,7 +800,7 @@ export default function DuolingoOnboarding() {
                     boxShadow: selectedOptionIndex !== null ? '0 5px 0 #46A302' : 'none'
                   }}
                 >
-                  KIỂM TRA
+                  KIỂM TRA ĐÁP ÁN
                 </button>
               </>
             ) : (
@@ -830,8 +817,8 @@ export default function DuolingoOnboarding() {
                       color: currentQ.options[selectedOptionIndex || 0]?.isCorrect ? '#2B8200' : '#EA2B2B'
                     }}>
                       {currentQ.options[selectedOptionIndex || 0]?.isCorrect
-                        ? 'Đúng rồi!'
-                        : `Gợi ý: ${currentQ.hint || 'Hãy nhìn kỹ hình và thử lại nhé.'}`}
+                        ? 'Chính xác!'
+                        : `Gợi ý: ${currentQ.hint || 'Hãy nhìn hình ảnh và thử lại.'}`}
                     </div>
                     <div style={{ fontSize: '13px', color: '#475569', fontWeight: 600 }}>
                       {currentQ.options[selectedOptionIndex || 0]?.isCorrect
@@ -858,7 +845,7 @@ export default function DuolingoOnboarding() {
                     boxShadow: currentQ.options[selectedOptionIndex || 0]?.isCorrect ? '0 5px 0 #46A302' : '0 5px 0 #B91C1C'
                   }}
                 >
-                  {currentQIndex + 1 < placementQuestions.length ? 'TIẾP ➔' : 'KẾT QUẢ 🏆'}
+                  {currentQIndex + 1 < placementQuestions.length ? 'TIẾP THEO ➔' : 'KẾT QUẢ 🏆'}
                 </button>
               </>
             )}
@@ -866,7 +853,7 @@ export default function DuolingoOnboarding() {
         </div>
       )}
 
-      {/* ================= STEP 3: KẾT QUẢ BÀI TEST & VINH DANH ================= */}
+      {/* ================= STEP 3: PLACEMENT RESULT ================= */}
       {step === 'RESULT' && (
         <div style={{
           padding: '40px 32px',
@@ -888,7 +875,7 @@ export default function DuolingoOnboarding() {
               color: '#15803D',
               margin: '0 0 8px 0'
             }}>
-              Hoan Hô Bé Đã Hoàn Thành Bài Mồi Xuất Sắc! 🎉
+              Bé đã hoàn thành bài kiểm tra rất tốt! 🎉
             </h2>
             <p style={{ fontSize: '16px', color: '#475569', maxWidth: '600px', margin: '0 auto', fontWeight: 600 }}>
               Bé đã trả lời đúng <strong style={{ color: '#16A34A', fontSize: '18px' }}>{score} / {placementQuestions.length}</strong> câu hỏi tiếng Anh!
@@ -907,11 +894,11 @@ export default function DuolingoOnboarding() {
             boxShadow: '0 4px 0 #EAB308'
           }}>
             <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#A16207', fontSize: '16px' }}>
-              ⭐ +20 Ngôi Sao Thưởng
+              ⭐ +10 Sao thưởng
             </span>
             <span style={{ color: '#CA8A04' }}>•</span>
             <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#2563EB', fontSize: '16px' }}>
-              🪙 +50 Đồng Xu Thần Kỳ
+              🪙 +25 Xu thưởng
             </span>
           </div>
 
@@ -934,7 +921,7 @@ export default function DuolingoOnboarding() {
               letterSpacing: '0.8px',
               marginBottom: '6px'
             }}>
-              ✨ CẤP ĐỘ HỌC ĐƯỢC CHUYÊN GIA ĐỀ XUẤT CHO BÉ:
+              ✨ CẤP ĐỘ HỌC ĐƯỢC ĐỀ XUẤT:
             </div>
             <div style={{
               display: 'flex',
@@ -973,13 +960,13 @@ export default function DuolingoOnboarding() {
               gap: '10px'
             }}
           >
-            <span>TẠO HỒ SƠ & BƯỚC VÀO LỘ TRÌNH HỌC</span>
+            <span>TẠO HỒ SƠ VÀ BẮT ĐẦU HỌC</span>
             <span>➔</span>
           </button>
         </div>
       )}
 
-      {/* ================= STEP 4: TẠO HỒ SƠ HỌC CHO BÉ (DUOLINGO PROFILE CREATION) ================= */}
+      {/* ================= STEP 4: CREATE PROFILE ================= */}
       {step === 'CREATE_PROFILE' && (
         <div style={{ padding: '36px 32px' }}>
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>
@@ -991,10 +978,10 @@ export default function DuolingoOnboarding() {
               color: '#0F172A',
               margin: '0 0 6px 0'
             }}>
-              Tạo Hồ Sơ Học Cho Bé
+              Tạo hồ sơ học tập cho bé
             </h2>
             <p style={{ fontSize: '15px', color: '#64748B', fontWeight: 600 }}>
-              Chỉ 1 phút tạo tài khoản để lưu lại chuỗi ngày học streak, nhận cúp vàng và mở rương báu!
+              Tạo tài khoản trong một phút để lưu chuỗi ngày học, nhận phần thưởng và mở khóa kho báu!
             </p>
           </div>
 
@@ -1015,7 +1002,7 @@ export default function DuolingoOnboarding() {
           )}
 
           <form onSubmit={handleCreateProfileAndLaunch} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-            {/* 1. Chọn độ tuổi của bé */}
+            {/* 1. Choose the learner's age */}
             <div>
               <label style={{
                 fontFamily: 'Fredoka, sans-serif',
@@ -1025,17 +1012,17 @@ export default function DuolingoOnboarding() {
                 display: 'block',
                 marginBottom: '10px'
               }}>
-                🎂 1. Bé bao nhiêu tuổi? (Chọn đúng tuổi để hệ thống cá nhân hóa bài học):
+                🎂 1. Bé bao nhiêu tuổi? (Thông tin này giúp cá nhân hóa bài học):
               </label>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '8px' }}>
                 {[
-                  { age: '3', label: '3 Tuổi', emoji: '🐣' },
-                  { age: '4', label: '4 Tuổi', emoji: '🐥' },
-                  { age: '5', label: '5 Tuổi', emoji: '🐼' },
-                  { age: '6', label: '6 Tuổi', emoji: '🦊' },
-                  { age: '7', label: '7 Tuổi', emoji: '🦁' },
-                  { age: '8', label: '8 Tuổi', emoji: '🚀' }
+                  { age: '3', label: '3 tuổi', emoji: '🐣' },
+                  { age: '4', label: '4 tuổi', emoji: '🐥' },
+                  { age: '5', label: '5 tuổi', emoji: '🐼' },
+                  { age: '6', label: '6 tuổi', emoji: '🦊' },
+                  { age: '7', label: '7 tuổi', emoji: '🦁' },
+                  { age: '8', label: '8 tuổi', emoji: '🚀' }
                 ].map((item) => {
                   const isSelected = childAge === item.age;
                   return (
@@ -1070,7 +1057,7 @@ export default function DuolingoOnboarding() {
               </div>
             </div>
 
-            {/* 2. Tên gọi thân mật của bé */}
+            {/* 2. Learner name */}
             <div>
               <label style={{
                 fontFamily: 'Fredoka, sans-serif',
@@ -1080,7 +1067,7 @@ export default function DuolingoOnboarding() {
                 display: 'block',
                 marginBottom: '6px'
               }}>
-                ⭐ 2. Tên gọi thân mật của bé:
+                ⭐ 2. Tên của bé:
               </label>
               <input
                 type="text"
@@ -1088,13 +1075,13 @@ export default function DuolingoOnboarding() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setDisplayName(val);
-                  // Tự động gợi ý username
+                  // Suggest a username automatically.
                   if (val.trim()) {
                     const clean = val.toLowerCase().replace(/[^a-z0-9]/g, '');
                     setUsername(`${clean || 'be'}${childAge}_${Math.floor(100 + Math.random() * 900)}`);
                   }
                 }}
-                placeholder="Ví dụ: Bé Bắp, An Nhiên, Minh Khang..."
+                placeholder="Ví dụ: An, Bình, Minh..."
                 required
                 style={{
                   width: '100%',
@@ -1111,7 +1098,7 @@ export default function DuolingoOnboarding() {
               />
             </div>
 
-            {/* 3. Email của bé */}
+            {/* 3. Learner email */}
             <div>
               <label style={{
                 fontFamily: 'Fredoka, sans-serif',
@@ -1145,7 +1132,7 @@ export default function DuolingoOnboarding() {
               />
             </div>
 
-            {/* 4. Email phụ huynh */}
+            {/* 4. Parent email */}
             <div>
               <label style={{
                 fontFamily: 'Fredoka, sans-serif',
@@ -1155,7 +1142,7 @@ export default function DuolingoOnboarding() {
                 display: 'block',
                 marginBottom: '6px'
               }}>
-                📧 Email phụ huynh (email riêng để liên hệ và nhận OTP):
+                📧 Email phụ huynh (để liên hệ và xác minh):
               </label>
               <input
                 type="email"
@@ -1179,7 +1166,7 @@ export default function DuolingoOnboarding() {
               />
             </div>
 
-            {/* 5. Tên đăng nhập & Mật khẩu */}
+            {/* 5. Username & password */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
                 <label style={{
@@ -1190,13 +1177,13 @@ export default function DuolingoOnboarding() {
                   display: 'block',
                   marginBottom: '6px'
                 }}>
-                  👤 3. Tên đăng nhập (Username):
+                  👤 3. Tên đăng nhập:
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Ví dụ: bebap2026"
+                  placeholder="Ví dụ: be2026"
                   required
                   style={{
                     width: '100%',
@@ -1222,7 +1209,7 @@ export default function DuolingoOnboarding() {
                   display: 'block',
                   marginBottom: '6px'
                 }}>
-                  🔒 4. Mật khẩu (Dễ nhớ cho bé):
+                  🔒 4. Mật khẩu:
                 </label>
                 <input
                   type="password"
@@ -1268,7 +1255,7 @@ export default function DuolingoOnboarding() {
                   gap: '10px'
                 }}
               >
-                <span>{isSubmitting ? 'ĐANG TẠO HỒ SƠ... ⏳' : '🎉 HOÀN TẤT HỒ SƠ & VÀO HỌC NGAY!'}</span>
+                <span>{isSubmitting ? 'ĐANG TẠO HỒ SƠ... ⏳' : '🎉 HOÀN TẤT HỒ SƠ VÀ BẮT ĐẦU HỌC!'}</span>
                 {!isSubmitting && <span>➔</span>}
               </button>
 
@@ -1286,7 +1273,7 @@ export default function DuolingoOnboarding() {
                   textDecoration: 'underline'
                 }}
               >
-                Bé hoặc ba mẹ đã có tài khoản rồi? Bấm vào đây để đăng nhập
+                Đã có tài khoản? Đăng nhập tại đây
               </button>
 
             </div>
@@ -1294,7 +1281,7 @@ export default function DuolingoOnboarding() {
         </div>
       )}
 
-      {/* ================= STEP 5: HOÀN TẤT & CHUYỂN HƯỚNG ================= */}
+      {/* ================= STEP 5: SUCCESS ================= */}
       {step === 'SUCCESS' && (
         <div style={{
           padding: '60px 32px',
@@ -1314,10 +1301,10 @@ export default function DuolingoOnboarding() {
             color: '#15803D',
             margin: 0
           }}>
-            Chào mừng bé {displayName}! 🎉
+            Chào mừng {displayName}! 🎉
           </h2>
           <p style={{ fontSize: '18px', color: '#475569', fontWeight: 600 }}>
-            Hệ thống đã chuẩn bị lộ trình học Duolingo Bậc {childAge} Tuổi riêng cho bé. Đang chuyển vào lớp học...
+            Lộ trình học cấp độ {childAge} dành riêng cho bé đã sẵn sàng. Đang chuyển đến lớp học...
           </p>
           <div style={{
             width: '60px',
