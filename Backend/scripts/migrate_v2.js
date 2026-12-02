@@ -38,10 +38,33 @@ async function migrate() {
       child_id INT NOT NULL,
       relationship VARCHAR(50) DEFAULT 'Phụ huynh',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE KEY unique_parent_child (parent_id, child_id)
+      UNIQUE KEY unique_parent_child (parent_id, child_id),
+      UNIQUE KEY unique_child_link (child_id)
     )
   `);
   console.log('Verified table parent_children.');
+
+  const [parentChildIndexes] = await conn.query('SHOW INDEX FROM parent_children');
+  const hasUniqueChildLink = parentChildIndexes.some(index => (
+    index.Key_name === 'unique_child_link'
+    && Number(index.Non_unique) === 0
+    && Number(index.Seq_in_index) === 1
+    && index.Column_name === 'child_id'
+  ));
+  if (!hasUniqueChildLink) {
+    const [duplicateChildLinks] = await conn.query(`
+      SELECT child_id
+      FROM parent_children
+      GROUP BY child_id
+      HAVING COUNT(*) > 1
+      LIMIT 1
+    `);
+    if (duplicateChildLinks.length > 0) {
+      throw new Error('Cannot add unique_child_link: duplicate child relationships exist. Resolve them before migrating.');
+    }
+    await conn.query('ALTER TABLE parent_children ADD UNIQUE KEY unique_child_link (child_id)');
+    console.log('Added one-parent-per-child constraint.');
+  }
 
   // 4. Update lessons table
   const [lessonCols] = await conn.query('DESCRIBE lessons');

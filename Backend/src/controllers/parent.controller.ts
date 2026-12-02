@@ -39,11 +39,18 @@ export const getChildren = async (req: Request, res: Response): Promise<void> =>
             ) unique_links
             JOIN parent_children pc ON pc.id = unique_links.link_id
             JOIN users u ON pc.child_id = u.id
-            LEFT JOIN user_rewards r ON r.user_id = u.id
+            LEFT JOIN (
+                SELECT rewards.user_id, rewards.current_streak, rewards.total_stars, rewards.total_coins
+                FROM user_rewards rewards
+                JOIN (
+                    SELECT user_id, MIN(id) AS reward_id
+                    FROM user_rewards
+                    GROUP BY user_id
+                ) first_rewards ON first_rewards.reward_id = rewards.id
+            ) r ON r.user_id = u.id
             WHERE u.role = 'USER'
-              AND (u.parent_id = ? OR u.parent_id IS NULL)
             ORDER BY u.id ASC
-        `, [parentId, parentId]);
+        `, [parentId]);
 
         res.status(200).json(children);
     } catch (error) {
@@ -92,7 +99,7 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
         }
 
         const [linkedParents]: any = await connection.query(
-            'SELECT parent_id FROM parent_children WHERE child_id = ? ORDER BY id ASC LIMIT 1',
+            'SELECT parent_id FROM parent_children WHERE child_id = ? ORDER BY id ASC LIMIT 1 FOR UPDATE',
             [child.id]
         );
         const linkedParentId = linkedParents.length > 0 ? Number(linkedParents[0].parent_id) : null;
@@ -103,8 +110,8 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
             await connection.rollback();
             res.status(409).json({
                 message: currentParentId === parentId
-                    ? 'This child account is already linked to your parent account.'
-                    : 'This child account is already linked to another parent account.'
+                    ? 'Bé này đã được liên kết với tài khoản phụ huynh của bạn.'
+                    : 'Bé này đã được liên kết với một phụ huynh khác.'
             });
             return;
         }
@@ -130,7 +137,7 @@ export const linkChild = async (req: Request, res: Response): Promise<void> => {
         if (connection) await connection.rollback().catch(() => undefined);
         console.error('Lỗi liên kết con em:', error);
         if ((error as any)?.code === 'ER_DUP_ENTRY') {
-            res.status(409).json({ message: 'This child account is already linked to a parent account.' });
+            res.status(409).json({ message: 'Bé này đã được liên kết với một phụ huynh khác.' });
             return;
         }
         res.status(500).json({ message: 'Lỗi khi liên kết tài khoản con' });

@@ -9,6 +9,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "migrate:auth-email": "node scripts/migrate_auth_email_otp.js",
+    "migrate:parent-links": "node scripts/migrate_parent_child_links.js",
     "seed:curriculum": "node scripts/seed_full_curriculum.js",
     "seed:curriculum:user": "node scripts/seed_full_curriculum.js",
     "migrate:age7-numbers": "node scripts/migrate_age7_numbers.js",

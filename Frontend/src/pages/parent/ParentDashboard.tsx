@@ -96,16 +96,32 @@ export default function ParentDashboard() {
   const handleLinkChild = async (e: React.FormEvent) => {
     e.preventDefault();
     setLinkError('');
+    const normalizedUsername = linkUsername.trim();
+    if (!normalizedUsername) {
+      setLinkError('Vui lòng nhập tên đăng nhập của bé.');
+      return;
+    }
+
+    const alreadyLinkedChild = children.find((child) =>
+      child.username.trim().toLowerCase() === normalizedUsername.toLowerCase()
+      || String(child.id) === normalizedUsername
+    );
+    if (alreadyLinkedChild) {
+      setLinkError(`Bé ${alreadyLinkedChild.display_name} đã được liên kết với tài khoản của bạn.`);
+      return;
+    }
+
     setLinking(true);
     try {
       const res = await parentService.linkChild({
-        username: linkUsername,
+        username: normalizedUsername,
         password: linkPassword,
         relationship: linkRelationship
       });
       sounds.playVictory();
       showToast(res.message || '✓ Liên kết hồ sơ bé thành công!');
       setLinkModalOpen(false);
+      setLinkError('');
       setLinkUsername('');
       await loadParentData();
       if (res.child?.id) {
@@ -153,7 +169,7 @@ export default function ParentDashboard() {
 
   const handleUnlinkChild = async (child: ParentChild) => {
     const confirmed = window.confirm(
-      `Remove ${child.display_name} from this parent account? The child account and learning data will be kept.`
+      `Bạn có chắc muốn gỡ liên kết với ${child.display_name} không? Tài khoản và dữ liệu học tập của bé vẫn được giữ nguyên.`
     );
     if (!confirmed) return;
 
@@ -161,7 +177,7 @@ export default function ParentDashboard() {
     try {
       const res = await parentService.unlinkChild(child.id);
       sounds.playCorrect();
-      showToast(res.message || '✓ Child account unlinked successfully.');
+      showToast(res.message || '✓ Đã gỡ liên kết với hồ sơ của bé.');
       if (selectedChildId === child.id) {
         setSelectedChildId(0);
         setOverview(null);
@@ -175,7 +191,7 @@ export default function ParentDashboard() {
       await loadParentData();
     } catch (err: any) {
       sounds.playWrong();
-      showToast(err?.response?.data?.message || err.message || 'Unable to unlink the child account.');
+      showToast(err?.response?.data?.message || err.message || 'Không thể gỡ liên kết với hồ sơ của bé.');
     } finally {
       setUnlinkingChildId(null);
     }
@@ -486,7 +502,7 @@ export default function ParentDashboard() {
                         type="button"
                         onClick={() => void handleUnlinkChild(child)}
                         disabled={unlinkingChildId === child.id}
-                        aria-label={`Remove link for ${child.display_name}`}
+                        aria-label={`Gỡ liên kết với ${child.display_name}`}
                         title="Gỡ liên kết bé"
                         style={{
                           alignSelf: 'stretch',
@@ -508,7 +524,7 @@ export default function ParentDashboard() {
 
                 {/* Nút liên kết thêm bé đã có */}
                 <button
-                  onClick={() => { sounds.playClick(); setLinkModalOpen(true); }}
+                  onClick={() => { sounds.playClick(); setLinkError(''); setLinkModalOpen(true); }}
                   style={{
                     display: 'flex',
                     alignItems: 'center',

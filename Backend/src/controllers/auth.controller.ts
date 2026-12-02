@@ -77,11 +77,16 @@ async function linkChildrenToParent(parentId: number, parentEmail: string): Prom
             continue;
         }
 
-        await pool.query(
+        const [linkResult]: any = await pool.query(
             `INSERT IGNORE INTO parent_children (parent_id, child_id, relationship)
              VALUES (?, ?, 'Con')`,
             [parentId, child.id]
         );
+
+        if (Number(linkResult.affectedRows) === 0 && linkedParentId !== parentId) {
+            continue;
+        }
+
         await pool.query('UPDATE users SET parent_id = ? WHERE id = ?', [parentId, child.id]);
     }
 }
