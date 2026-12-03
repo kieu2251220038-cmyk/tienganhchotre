@@ -16,7 +16,6 @@ Kids English kết hợp lộ trình học trực quan, flashcard, video, luyệ
 - 👨‍👩‍👧 Khu vực phụ huynh theo dõi tiến độ
 - 🛠️ Trang quản trị khóa học, chủ đề, bài học, quiz và mini game
 - 👩‍🏫 Cổng chuyên gia kiểm duyệt nội dung giáo dục
-- 📱 Ứng dụng Mobile dùng chung API với hệ thống Web
 
 ## 🧩 Công nghệ
 
@@ -25,7 +24,6 @@ Kids English kết hợp lộ trình học trực quan, flashcard, video, luyệ
 | Frontend | React, TypeScript, Vite, React Router |
 | Backend | Node.js, Express, TypeScript |
 | Cơ sở dữ liệu | MySQL |
-| Mobile | React Native, Expo |
 | Nhận diện giọng nói | Local Whisper hoặc OpenAI Whisper API |
 
 ## 📁 Cấu trúc dự án
@@ -34,7 +32,6 @@ Kids English kết hợp lộ trình học trực quan, flashcard, video, luyệ
 .
 ├── Backend/       # REST API, xác thực, tiến độ, nội dung và quản trị
 ├── Frontend/      # Giao diện Web cho bé, phụ huynh, admin và chuyên gia
-├── Mobile/        # Ứng dụng React Native/Expo
 ├── csdl.pdf       # Tài liệu thiết kế cơ sở dữ liệu
 └── README.md
 ```
@@ -135,12 +132,6 @@ cd Backend
 npm run build
 ```
 
-## 📱 Chạy Mobile
-
-Xem hướng dẫn chi tiết tại [Mobile/README.md](./Mobile/README.md).
-
-Mobile dùng chung Backend hiện tại và hỗ trợ các màn hình học bài, flashcard, video, quiz, mini game, luyện nói AI, tiến độ và phần thưởng.
-
 ## 🎤 Cấu hình giọng nói
 
 Hệ thống hỗ trợ hai lựa chọn:
@@ -153,7 +144,6 @@ Tham khảo các biến mẫu trong [Backend/.env.example](./Backend/.env.exampl
 ## 📚 Tài liệu
 
 - [Tài liệu cơ sở dữ liệu](./csdl.pdf)
-- [Hướng dẫn Mobile](./Mobile/README.md)
 - [Hướng dẫn Local Whisper](./Backend/LOCAL_WHISPER_SETUP.md)
 - [Hướng dẫn OpenAI Whisper](./Backend/OPENAI_WHISPER_SETUP.md)
 
@@ -165,5 +155,5 @@ Tham khảo các biến mẫu trong [Backend/.env.example](./Backend/.env.exampl
 
 ## 🌟 Trạng thái dự án
 
-Dự án đang được phát triển và mở rộng thêm nội dung học tập, hoạt động tương tác và tính năng Mobile.
+Dự án hiện tập trung phát triển và duy trì phiên bản Web gồm Backend và Frontend. Phiên bản Mobile đã ngừng phát triển.
 
