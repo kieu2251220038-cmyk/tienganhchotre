@@ -422,25 +422,6 @@ export default function Lessons() {
               Nhập các trường thông tin bài học theo cấu trúc CSDL `lessons`
             </p>
 
-            <div style={{
-              padding: '12px 16px',
-              borderRadius: '12px',
-              backgroundColor: '#EFF6FF',
-              border: '1.5px solid #BFDBFE',
-              color: '#1E40AF',
-              fontSize: '13px',
-              lineHeight: 1.5,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              marginBottom: '16px'
-            }}>
-              <span style={{ fontSize: '22px' }}>🛡️</span>
-              <div>
-                <strong>Quy trình kiểm định bắt buộc:</strong> Khi bạn tạo hoặc cập nhật bài học, bài sẽ được gửi sang <strong>Cổng Chuyên Gia Giáo Dục</strong> ở trạng thái <em>Chờ duyệt (PENDING)</em>. Bài học chỉ xuất hiện trên ứng dụng học sinh sau khi chuyên gia phê duyệt đạt chuẩn!
-              </div>
-            </div>
-
             <form onSubmit={handleSaveLesson} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>

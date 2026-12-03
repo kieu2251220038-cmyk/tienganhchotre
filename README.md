@@ -41,6 +41,32 @@ Kids English kết hợp lộ trình học trực quan, flashcard, video, luyệ
 
 ## 🚀 Chạy nhanh phiên bản Web
 
+### Chạy toàn bộ frontend, backend và MySQL bằng Docker
+
+Docker Compose đã có sẵn cấu trúc 3 service: `frontend`, `backend` và `db`. MySQL dùng volume riêng để dữ liệu không mất khi container restart; schema được tạo tự động và curriculum chỉ seed một lần trên database mới.
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+docker compose --env-file .env.docker up -d --build
+```
+
+Mở `http://localhost:8080`. Backend được proxy cùng domain qua `/api`, nên frontend không cần trỏ tới hostname `db` hoặc `backend`. Kiểm tra log bằng:
+
+```powershell
+docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker logs -f backend
+```
+
+Nếu muốn Docker dùng đúng MySQL đang chạy trên máy Windows (thay vì MySQL container mới), chạy cấu hình local sau. Cấu hình này đọc `Backend/.env`, trỏ backend tới `host.docker.internal` và giữ dữ liệu localhost hiện tại:
+
+```powershell
+docker compose -f docker-compose.local-mysql.yml up -d --build
+```
+
+Mở `http://localhost:8081`. Không dùng đồng thời hai cấu hình cho cùng một project; nếu trước đó đã chạy cấu hình mặc định, lệnh trên sẽ thay backend sang MySQL localhost.
+
+Trước khi deploy thật, đổi toàn bộ password/secret trong `.env.docker`. Không chạy `docker compose down -v` nếu muốn giữ dữ liệu MySQL và file upload.
+
 ### 1. Chuẩn bị cơ sở dữ liệu
 
 Tạo database MySQL tên `kids_english_db`, sau đó cấu hình thông tin kết nối trong `Backend/.env`.

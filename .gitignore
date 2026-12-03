@@ -1,6 +1,7 @@
 # Environment files and secrets
 **/.env
 !**/.env.example
+.env.docker
 
 # Dependencies and build output
 **/node_modules/
@@ -9,6 +10,9 @@ Backend/.venv/
 
 # Runtime uploads and local-generated media
 Backend/uploads/
+
+# Docker local data
+docker-compose.override.yml
 
 # Logs and local tooling
 **/*.log
