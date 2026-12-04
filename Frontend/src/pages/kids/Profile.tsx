@@ -41,21 +41,16 @@ export default function Profile() {
     e.preventDefault();
     sounds.playClick();
     if (user) {
-      const updated: User = {
-        ...user,
-        display_name: displayName,
-        age_group: ageGroup
-      };
       try {
+        const updated = await authService.updateProfile(displayName, ageGroup);
         await userDataService.updatePreferences({ avatar: selectedAvatar });
-        authService.setCurrentUser(updated);
         setUser(updated);
         sounds.playVictory();
         setSavedMsg('✅ Đã lưu cập nhật hồ sơ thành công!');
         setIsEditing(false);
         setTimeout(() => setSavedMsg(''), 3000);
       } catch (error) {
-        console.error('Không thể lưu avatar lên Backend:', error);
+        console.error('Không thể lưu hồ sơ lên Backend:', error);
         setSavedMsg('⚠️ Chưa lưu được hồ sơ. Bé hãy thử lại nhé!');
       }
     }

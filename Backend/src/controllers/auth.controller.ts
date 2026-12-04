@@ -544,16 +544,31 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
         const displayName = typeof req.body?.displayName === 'string'
             ? req.body.displayName.trim()
             : '';
+        const hasAgeGroup = req.body?.ageGroup !== undefined || req.body?.age_group !== undefined;
+        const requestedAgeGroup = req.body?.ageGroup ?? req.body?.age_group;
+        const ageGroup = hasAgeGroup ? normalizeAge(requestedAgeGroup) : null;
 
         if (displayName.length < 2 || displayName.length > 80) {
             res.status(400).json({ message: 'Tên hiển thị phải có từ 2 đến 80 ký tự.' });
             return;
         }
 
-        await pool.query(
-            'UPDATE users SET display_name = ? WHERE id = ?',
-            [displayName, req.user.id]
-        );
+        if (hasAgeGroup && !ageGroup) {
+            res.status(400).json({ message: 'Độ tuổi phải nằm trong khoảng từ 3 đến 8.' });
+            return;
+        }
+
+        if (hasAgeGroup) {
+            await pool.query(
+                'UPDATE users SET display_name = ?, age_group = ? WHERE id = ?',
+                [displayName, ageGroup, req.user.id]
+            );
+        } else {
+            await pool.query(
+                'UPDATE users SET display_name = ? WHERE id = ?',
+                [displayName, req.user.id]
+            );
+        }
 
         const [rows]: any = await pool.query(
             'SELECT id, username, email, display_name, role, age_group, created_at FROM users WHERE id = ?',

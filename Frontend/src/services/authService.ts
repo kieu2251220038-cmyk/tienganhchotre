@@ -56,8 +56,9 @@ export const authService = {
     return res.data.user;
   },
 
-  async updateProfile(displayName: string): Promise<User> {
-    const res = await API.put<{ message: string; user: User }>('/auth/me', { displayName });
+  async updateProfile(displayName: string, ageGroup?: string): Promise<User> {
+    const payload = ageGroup === undefined ? { displayName } : { displayName, ageGroup };
+    const res = await API.put<{ message: string; user: User }>('/auth/me', payload);
     if (!res.data?.user) throw new Error('Không cập nhật được hồ sơ người dùng');
     this.setCurrentUser(res.data.user);
     return res.data.user;

@@ -1167,6 +1167,7 @@ export default function MiniGame() {
           {currentMode === 'MATCH' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{
+                display: 'none',
                 backgroundColor: '#ECFDF5',
                 border: '2px solid #A7F3D0',
                 borderRadius: '16px',
@@ -1215,13 +1216,8 @@ export default function MiniGame() {
                         gap: '8px'
                       }}
                     >
-                      <span style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <img
-                          src={item.image || getVocabularyFallbackImage(item.word, item.meaning)}
-                          alt={item.word}
-                          title={item.word}
-                          style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '14px', display: 'block', filter: 'drop-shadow(0 6px 6px rgba(30, 64, 175, 0.12))' }}
-                        />
+                      <span style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span>{item.word}</span>
                       </span>
                       <span>🔊</span>
                     </div>
@@ -1518,10 +1514,9 @@ export default function MiniGame() {
                 color: '#1E40AF'
               }}>
                 {isEarlyVisualGame() ? (
-                  <>🖼️ Chạm vào 2 lá bài: 1 tranh và 1 nghĩa đúng nhé!</>
+                  <>🖼️ Chạm vào 2 lá bài: 1 tranh và 1 từ tiếng Anh đúng nhé!</>
                 ) : (
                   <>👉 Chạm vào 2 lá bài bất kỳ để lật. Tìm đúng <strong>1 thẻ chữ</strong> và <strong>1 thẻ hình</strong> khớp nhau nhé!<br />
-                    <span style={{ fontSize: '14px' }}>Bé sẽ nghe từ tiếng Anh rồi nghe nghĩa tiếng Việt.</span>
                   </>
                 )}
               </div>
@@ -1557,19 +1552,27 @@ export default function MiniGame() {
                       }}
                     >
                       {isOpen ? (
-                        <img
-                          src={card.image || getVocabularyFallbackImage(card.text || card.meaning || 'word', card.meaning)}
-                          alt={card.text || card.meaning || 'Vocabulary card'}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'contain',
-                            objectPosition: 'center',
-                            borderRadius: '12px',
-                            display: 'block',
-                            filter: 'drop-shadow(0 7px 7px rgba(30, 64, 175, 0.13))'
-                          }}
-                        />
+                        card.type === 'IMAGE' ? (
+                          <img
+                            src={card.image || getVocabularyFallbackImage(card.text || card.meaning || 'word', card.meaning)}
+                            alt={card.text || card.meaning || 'Vocabulary card'}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'contain',
+                              objectPosition: 'center',
+                              borderRadius: '12px',
+                              display: 'block',
+                              filter: 'drop-shadow(0 7px 7px rgba(30, 64, 175, 0.13))'
+                            }}
+                          />
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'center' }}>
+                            <div style={{ fontFamily: 'Fredoka, sans-serif', fontSize: '30px', fontWeight: 900, color: '#1E3A8A' }}>
+                              {card.text}
+                            </div>
+                          </div>
+                        )
                       ) : (
                         <div style={{ fontSize: '52px', color: '#FFFFFF' }}>
                           ❓
@@ -1586,6 +1589,7 @@ export default function MiniGame() {
           {currentMode === 'LISTEN' && targetWord && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'center' }}>
               <div style={{
+                display: 'none',
                 backgroundColor: '#FFFBEB',
                 border: '2px solid #FDE68A',
                 borderRadius: '16px',
@@ -1596,8 +1600,6 @@ export default function MiniGame() {
                 fontWeight: 600,
                 color: '#92400E'
               }}>
-                <div style={{ fontSize: '14px', marginBottom: '4px' }}>English first / Tiếng Anh trước</div>
-                <div style={{ fontSize: '14px', marginBottom: '4px' }}>Then Vietnamese meaning / Sau đó là nghĩa tiếng Việt</div>
                 👉 Cú Bo Bo sẽ đọc từ tiếng Anh. Bé hãy lắng nghe và chọn đúng hình ảnh bên dưới nhé! (Đã đúng: {listenSuccessCount}/{listenQueue.length || activeTopic.words.length})
               </div>
 
@@ -1616,12 +1618,12 @@ export default function MiniGame() {
                   onClick={handleReplayVoice}
                   className="animate-pulse-glow"
                   style={{
-                    width: '74px',
-                    height: '74px',
+                    width: '112px',
+                    height: '112px',
                     borderRadius: '50%',
                     backgroundColor: '#F59E0B',
                     border: 'none',
-                    fontSize: '36px',
+                    fontSize: '58px',
                     cursor: 'pointer',
                     boxShadow: '0 4px 0 #D97706',
                     display: 'flex',
