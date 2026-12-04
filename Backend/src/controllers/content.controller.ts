@@ -209,6 +209,7 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
 
         // Lấy danh sách đáp án cho từng câu hỏi
         for (const q of questions) {
+            q.media_url = toPublicMediaUrl(req, q.media_url);
             const [answers]: any = await pool.query(
                 `SELECT a.*, m.file_url as media_url, v.meaning_vi,
                         m_v_img.file_url AS vocabulary_image_url

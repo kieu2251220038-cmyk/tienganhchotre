@@ -179,12 +179,12 @@ export default function QuizManager() {
 
   const handleSaveQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!questionText.trim()) {
-      setMessage('⚠️ Vui lòng nhập nội dung câu hỏi!');
+    if (!questionText.trim() && !questionImageData && !questionMediaId && !questionImageUrl) {
+      setMessage('⚠️ Câu hỏi cần có chữ hoặc hình ảnh!');
       return;
     }
-    if (answers.some((answer) => !answer.answer_text.trim())) {
-      setMessage('⚠️ Vui lòng nhập đủ 4 phương án trả lời!');
+    if (answers.some((answer) => !answer.answer_text.trim() && !answer.image_data && !answer.media_id && !answer.image_url)) {
+      setMessage('⚠️ Mỗi phương án cần có chữ hoặc hình ảnh!');
       return;
     }
     if (answers.filter((answer) => answer.is_correct).length !== 1) {
@@ -195,12 +195,12 @@ export default function QuizManager() {
     try {
       const payload = {
         lesson_id: lessonId,
-        question_text: questionText,
+        question_text: questionText.trim(),
         points: Number(points),
         media_id: questionMediaId,
         image_data: questionImageData || undefined,
         answers: answers.map(({ answer_text, is_correct, media_id, image_data }) => ({
-          answer_text,
+          answer_text: answer_text.trim(),
           is_correct,
           media_id,
           image_data
@@ -404,6 +404,13 @@ export default function QuizManager() {
                   <span style={{ fontWeight: 700, color: ans.is_correct ? '#166534' : '#334155', fontSize: '14px' }}>
                     {ans.answer_text}
                   </span>
+                  {ans.media_url && (
+                    <img
+                      src={ans.media_url}
+                      alt={`Đáp án ${idx + 1}`}
+                      style={{ width: '52px', height: '42px', objectFit: 'contain', borderRadius: '6px', border: '1px solid #CBD5E1', background: '#FFFFFF' }}
+                    />
+                  )}
                   {ans.is_correct ? (
                     <span style={{ color: '#166534', fontWeight: 800, fontSize: '12px' }}>✓ ĐÚNG</span>
                   ) : (
@@ -453,7 +460,6 @@ export default function QuizManager() {
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="Ví dụ: Where is the Cat? 🐱"
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
@@ -539,7 +545,6 @@ export default function QuizManager() {
                       />
                       <input
                         type="text"
-                        required
                         placeholder={`Đáp án ${idx + 1} (Ví dụ: Cat, Dog...)`}
                         value={ans.answer_text}
                         onChange={(e) => handleAnswerChange(idx, e.target.value)}

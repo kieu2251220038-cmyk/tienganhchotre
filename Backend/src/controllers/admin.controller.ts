@@ -734,20 +734,30 @@ export const getAdminQuizQuestions = async (req: Request, res: Response): Promis
     }
 };
 
+const hasQuizText = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0;
+
+const hasQuizImage = (imageData: unknown, mediaId: unknown): boolean => (
+    (typeof imageData === 'string' && imageData.trim().length > 0)
+    || (Number.isInteger(Number(mediaId)) && Number(mediaId) > 0)
+);
+
 const validateQuizQuestionPayload = (body: Record<string, any>): string | null => {
     if (!Number.isInteger(Number(body.lesson_id)) || Number(body.lesson_id) <= 0) return 'Vui lòng chọn bài Quiz hợp lệ.';
-    if (typeof body.question_text !== 'string' || !body.question_text.trim()) return 'Nội dung câu hỏi không được để trống.';
+    if (!hasQuizText(body.question_text) && !hasQuizImage(body.image_data, body.media_id)) {
+        return 'Câu hỏi cần có chữ hoặc hình ảnh.';
+    }
     if (!Array.isArray(body.answers) || body.answers.length !== 4) return 'Câu hỏi Quiz phải có đúng 4 phương án.';
 
-    const filledAnswers = body.answers.filter((answer: any) => typeof answer?.answer_text === 'string' && answer.answer_text.trim());
-    if (filledAnswers.length !== 4) return 'Vui lòng nhập đủ 4 phương án trả lời.';
-    const correctCount = filledAnswers.filter((answer: any) => answer.is_correct === true || Number(answer.is_correct) === 1).length;
+    const incompleteAnswer = body.answers.some((answer: any) => !hasQuizText(answer?.answer_text) && !hasQuizImage(answer?.image_data, answer?.media_id));
+    if (incompleteAnswer) return 'Mỗi phương án cần có chữ hoặc hình ảnh.';
+    const correctCount = body.answers.filter((answer: any) => answer.is_correct === true || Number(answer.is_correct) === 1).length;
     if (correctCount !== 1) return 'Vui lòng chọn đúng 1 đáp án đúng.';
     return null;
 };
 
 export const createAdminQuizQuestion = async (req: Request, res: Response): Promise<void> => {
     const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, media_id = null, image_data, answers = [] } = req.body;
+    const normalizedQuestionText = typeof question_text === 'string' ? question_text.trim() : '';
     const validationMessage = validateQuizQuestionPayload(req.body);
     if (validationMessage) {
         res.status(400).json({ message: validationMessage });
@@ -761,22 +771,23 @@ export const createAdminQuizQuestion = async (req: Request, res: Response): Prom
         }
         const questionMediaId = await resolveQuizAnswerMediaId(
             { media_id, image_data },
-            `Quiz ${question_text}`
+            `Quiz ${normalizedQuestionText || 'image'}`
         );
         const [qRes]: any = await pool.query(
             'INSERT INTO questions (lesson_id, question_type, question_text, media_id, points) VALUES (?, ?, ?, ?, ?)',
-            [lesson_id, question_type, question_text, questionMediaId, points]
+            [lesson_id, question_type, normalizedQuestionText, questionMediaId, points]
         );
         const questionId = qRes.insertId;
 
         for (const ans of answers) {
+            const normalizedAnswerText = typeof ans.answer_text === 'string' ? ans.answer_text.trim() : '';
             const mediaId = await resolveQuizAnswerMediaId(
                 ans,
-                `Quiz ${question_text} - ${ans.answer_text}`
+                `Quiz ${normalizedQuestionText || 'image'} - ${normalizedAnswerText || 'image'}`
             );
             await pool.query(
                 'INSERT INTO answers (question_id, answer_text, is_correct, media_id) VALUES (?, ?, ?, ?)',
-                [questionId, ans.answer_text, ans.is_correct ? 1 : 0, mediaId]
+                [questionId, normalizedAnswerText, ans.is_correct ? 1 : 0, mediaId]
             );
         }
 
@@ -799,6 +810,7 @@ export const createAdminQuizQuestion = async (req: Request, res: Response): Prom
 export const updateAdminQuizQuestion = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
     const { lesson_id, question_text, question_type = 'MULTIPLE_CHOICE', points = 10, media_id, image_data, answers = [] } = req.body;
+    const normalizedQuestionText = typeof question_text === 'string' ? question_text.trim() : '';
     const validationMessage = validateQuizQuestionPayload(req.body);
     if (validationMessage) {
         res.status(400).json({ message: validationMessage });
@@ -829,23 +841,24 @@ export const updateAdminQuizQuestion = async (req: Request, res: Response): Prom
                     ? null
                     : (media_id === undefined ? questions[0].media_id : media_id)
             },
-            `Quiz ${question_text}`,
+            `Quiz ${normalizedQuestionText || 'image'}`,
             connection
         );
         await connection.query(
             'UPDATE questions SET lesson_id = ?, question_type = ?, question_text = ?, media_id = ?, points = ? WHERE id = ?',
-            [lesson_id, question_type, question_text.trim(), questionMediaId, Number(points) || 10, id]
+            [lesson_id, question_type, normalizedQuestionText, questionMediaId, Number(points) || 10, id]
         );
         await connection.query('DELETE FROM answers WHERE question_id = ?', [id]);
         for (const answer of answers) {
+            const normalizedAnswerText = typeof answer.answer_text === 'string' ? answer.answer_text.trim() : '';
             const mediaId = await resolveQuizAnswerMediaId(
                 answer,
-                `Quiz ${question_text} - ${answer.answer_text}`,
+                `Quiz ${normalizedQuestionText || 'image'} - ${normalizedAnswerText || 'image'}`,
                 connection
             );
             await connection.query(
                 'INSERT INTO answers (question_id, answer_text, is_correct, media_id) VALUES (?, ?, ?, ?)',
-                [id, answer.answer_text.trim(), answer.is_correct === true || Number(answer.is_correct) === 1 ? 1 : 0, mediaId]
+                [id, normalizedAnswerText, answer.is_correct === true || Number(answer.is_correct) === 1 ? 1 : 0, mediaId]
             );
         }
         const lessonIdsToReset = new Set([Number(questions[0].lesson_id), Number(lesson_id)]);

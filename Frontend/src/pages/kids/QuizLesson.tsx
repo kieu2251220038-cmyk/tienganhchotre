@@ -5,7 +5,6 @@ import { progressService, type LessonRewardResult, type QuizAttemptInput } from 
 import { authService } from '../../services/authService';
 import type { Question, Answer } from '../../types';
 import { cancelSpeech, speakBilingual, sounds } from '../../utils/soundEffects';
-import { getVocabularyDisplayImage } from '../../utils/vocabularyVisuals';
 import RewardPopup from '../../components/RewardPopup';
 import CoinRewardVisual from '../../components/CoinRewardVisual';
 import FireworksCelebration from '../../components/FireworksCelebration';
@@ -110,10 +109,7 @@ export default function QuizLesson() {
     ]
   };
   const bilingualQuestion = getBilingualQuestionText(currentQ.question_text);
-  const promptAnswer = currentQ.answers?.find(isCorrectAnswer) || currentQ.answers?.[0];
-  const promptImage = currentQ.media_url || (promptAnswer
-    ? getVocabularyDisplayImage(promptAnswer.answer_text, promptAnswer.media_url, promptAnswer.meaning_vi)
-    : '');
+  const promptImage = currentQ.media_url || '';
 
   const handlePronounceQuestion = () => {
     sounds.playClick();
@@ -122,7 +118,7 @@ export default function QuizLesson() {
 
   const handleSelectAnswer = (ans: Answer) => {
     if (isAnswered) return;
-    void speakBilingual(ans.answer_text, '');
+    if (ans.answer_text?.trim()) void speakBilingual(ans.answer_text, '');
     setSelectedAnswer(ans);
     setIsAnswered(true);
     setWrongAnswerWasRetry(false);
@@ -364,18 +360,22 @@ export default function QuizLesson() {
                 />
               </div>
             )}
-            <h2 style={{ fontSize: '34px', color: '#1E293B', margin: 0, lineHeight: 1.25 }}>
-              {bilingualQuestion.english}
-            </h2>
-            <button
-              onClick={handlePronounceQuestion}
-              className="btn-kid btn-warning"
-              style={{ width: '82px', height: '82px', padding: 0, borderRadius: '50%', fontSize: '40px' }}
-              title="Nghe câu hỏi"
-              aria-label="Nghe câu hỏi"
-            >
-              🔊
-            </button>
+            {bilingualQuestion.english && (
+              <h2 style={{ fontSize: '34px', color: '#1E293B', margin: 0, lineHeight: 1.25 }}>
+                {bilingualQuestion.english}
+              </h2>
+            )}
+            {bilingualQuestion.english && (
+              <button
+                onClick={handlePronounceQuestion}
+                className="btn-kid btn-warning"
+                style={{ width: '82px', height: '82px', padding: 0, borderRadius: '50%', fontSize: '40px' }}
+                title="Nghe câu hỏi"
+                aria-label="Nghe câu hỏi"
+              >
+                🔊
+              </button>
+            )}
           </div>
 
           {/* 4 Image Choices Grid */}
@@ -426,22 +426,26 @@ export default function QuizLesson() {
                     userSelect: 'none'
                   }}
                 >
-                  <div style={{
-                    width: '100%',
-                    fontFamily: 'Fredoka, sans-serif',
-                    fontSize: '25px',
-                    fontWeight: 800,
-                    color: '#1E293B',
-                    textAlign: 'center',
-                    marginBottom: 0
-                  }}>
-                  <img
-                    src={getVocabularyDisplayImage(ans.answer_text, ans.image_url || ans.media_url, ans.meaning_vi)}
-                    alt={ans.answer_text}
-                    title={ans.answer_text}
-                    style={{ width: '100%', height: 150, objectFit: 'contain', borderRadius: 18 }}
-                  />
-                  </div>
+                  {(ans.image_url || ans.media_url) && (
+                    <img
+                      src={ans.image_url || ans.media_url || ''}
+                      alt={ans.answer_text || 'Answer image'}
+                      title={ans.answer_text || 'Answer image'}
+                      style={{ width: '100%', height: 150, objectFit: 'contain', borderRadius: 18, marginBottom: ans.answer_text?.trim() ? '12px' : 0 }}
+                    />
+                  )}
+                  {ans.answer_text?.trim() && (
+                    <div style={{
+                      width: '100%',
+                      fontFamily: 'Fredoka, sans-serif',
+                      fontSize: '25px',
+                      fontWeight: 800,
+                      color: '#1E293B',
+                      textAlign: 'center'
+                    }}>
+                      {ans.answer_text}
+                    </div>
+                  )}
                 </div>
               );
             })}
