@@ -1,5 +1,7 @@
 import API from './api';
 
+const VOICE_REQUEST_TIMEOUT_MS = 10_000;
+
 export interface VoiceServiceStatus {
   enabled: boolean;
   provider: string;
@@ -31,9 +33,15 @@ export const voiceService = {
     formData.append('targetText', targetText);
 
     try {
-      const response = await API.post<VoiceTranscriptionResult>('/voice/transcribe', formData);
+      const response = await API.post<VoiceTranscriptionResult>('/voice/transcribe', formData, {
+        timeout: VOICE_REQUEST_TIMEOUT_MS
+      });
       return response.data;
     } catch (error: unknown) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
+        throw new Error('Whisper xử lý quá 10 giây. Bé hãy nói ngắn, rõ và thử lại nhé.');
+      }
       const responseMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
       throw new Error(responseMessage || 'Không thể kết nối Whisper cục bộ.');
     }

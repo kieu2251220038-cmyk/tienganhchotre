@@ -173,6 +173,13 @@ export default function Login() {
           </Link>
         </div>
 
+        <div style={{ textAlign: 'center', marginTop: '10px', fontSize: '14px', color: '#64748B', fontWeight: 600 }}>
+          Là chuyên gia giáo dục?{' '}
+          <Link to="/expert/register" style={{ color: '#047857', fontWeight: 800, textDecoration: 'none' }}>
+            Đăng ký tài khoản chuyên gia
+          </Link>
+        </div>
+
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 import pool from '../config/database';
 import { REWARD_CONFIG } from '../config/rewards';
+import { getCalendarDayDifference, getStudyDateKey, normalizeStudyDate } from '../utils/streak';
 
 // =================== BADGE DEFINITIONS ===================
 interface BadgeDef {
@@ -53,6 +54,7 @@ const calculateLessonReward = async (userId: number, lessonId: number): Promise<
     if (lessonRows.length === 0) return null;
 
     const lesson = lessonRows[0];
+    if (lesson.lesson_type === 'VIDEO') return null;
     const firstTimeStars = lesson.lesson_type === 'GAME' && lesson.game_type && lesson.game_type !== 'MATCHING_PAIRS'
         ? REWARD_CONFIG.lesson.gameStars
         : REWARD_CONFIG.lesson.standardStars;
@@ -114,34 +116,34 @@ export const completeLesson = async (req: Request, res: Response): Promise<void>
 
         // --- Cập nhật user_rewards và tính streak ---
         const [rewards]: any = await pool.query(
-            'SELECT total_stars, total_coins, current_streak, last_study_date FROM user_rewards WHERE user_id = ?',
+            `SELECT total_stars, total_coins, current_streak,
+                    DATE_FORMAT(last_study_date, '%Y-%m-%d') AS last_study_date
+             FROM user_rewards WHERE user_id = ?`,
             [userId]
         );
 
         let newStreak = 1;
         let newTotalStars = actualStars;
         let newTotalCoins = coinsEarned;
+        const today = getStudyDateKey();
 
         if (rewards.length > 0) {
             const r = rewards[0];
-            const lastDate = r.last_study_date ? new Date(r.last_study_date) : null;
-            const today = new Date();
-            const dayDiff = lastDate
-                ? Math.floor((today.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24))
-                : 999;
+            const lastDate = normalizeStudyDate(r.last_study_date);
+            const dayDiff = lastDate ? getCalendarDayDifference(lastDate, today) : 999;
 
             newStreak = dayDiff === 1 ? (r.current_streak || 0) + 1 : (dayDiff === 0 ? (r.current_streak || 1) : 1);
             newTotalStars = (r.total_stars || 0) + actualStars;
             newTotalCoins = (r.total_coins || 0) + coinsEarned;
 
             await pool.query(
-                'UPDATE user_rewards SET total_stars = total_stars + ?, total_coins = total_coins + ?, current_streak = ?, last_study_date = CURDATE() WHERE user_id = ?',
-                [actualStars, coinsEarned, newStreak, userId]
+                'UPDATE user_rewards SET total_stars = total_stars + ?, total_coins = total_coins + ?, current_streak = ?, last_study_date = ? WHERE user_id = ?',
+                [actualStars, coinsEarned, newStreak, today, userId]
             );
         } else {
             await pool.query(
-                'INSERT INTO user_rewards (user_id, total_stars, total_coins, current_streak, last_study_date) VALUES (?, ?, ?, 1, CURDATE())',
-                [userId, actualStars, coinsEarned]
+                'INSERT INTO user_rewards (user_id, total_stars, total_coins, current_streak, last_study_date) VALUES (?, ?, ?, 1, ?)',
+                [userId, actualStars, coinsEarned, today]
             );
         }
 
@@ -201,6 +203,109 @@ export const completeLesson = async (req: Request, res: Response): Promise<void>
     } catch (error) {
         console.error('Lỗi khi lưu tiến độ:', error);
         res.status(500).json({ message: 'Lỗi hệ thống khi lưu tiến độ' });
+    }
+};
+
+// Lưu từng lần chọn đáp án của một phiên Quiz để tạo đề xuất ôn tập theo đúng câu bé còn yếu.
+export const saveQuizAttempts = async (req: Request, res: Response): Promise<void> => {
+    const userId = Number(req.user?.id);
+    const lessonId = Number(req.body?.lessonId);
+    const sessionId = String(req.body?.sessionId || '').trim();
+    const attempts = req.body?.attempts;
+
+    if (!Number.isInteger(userId) || userId <= 0 || !Number.isInteger(lessonId) || lessonId <= 0) {
+        res.status(400).json({ message: 'Dữ liệu lịch sử Quiz không hợp lệ.' });
+        return;
+    }
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(sessionId) || !Array.isArray(attempts) || attempts.length === 0 || attempts.length > 300) {
+        res.status(400).json({ message: 'Phiên Quiz hoặc danh sách đáp án không hợp lệ.' });
+        return;
+    }
+
+    try {
+        const [lessonRows]: any = await pool.query(
+            `SELECT id FROM lessons WHERE id = ? AND lesson_type = 'QUIZ' LIMIT 1`,
+            [lessonId]
+        );
+        if (lessonRows.length === 0) {
+            res.status(404).json({ message: 'Không tìm thấy bài Quiz.' });
+            return;
+        }
+
+        const [answerRows]: any = await pool.query(
+            `SELECT q.id AS question_id, a.id AS answer_id, a.is_correct
+             FROM questions q
+             JOIN answers a ON a.question_id = q.id
+             WHERE q.lesson_id = ?`,
+            [lessonId]
+        );
+        const validAnswers = new Map<number, Map<number, boolean>>();
+        for (const row of answerRows) {
+            const questionId = Number(row.question_id);
+            const questionAnswers = validAnswers.get(questionId) || new Map<number, boolean>();
+            questionAnswers.set(Number(row.answer_id), Number(row.is_correct) === 1);
+            validAnswers.set(questionId, questionAnswers);
+        }
+
+        const seenAttemptIndexes = new Set<number>();
+        const sanitizedAttempts: Array<{
+            attemptIndex: number;
+            questionId: number;
+            selectedAnswerId: number;
+            isCorrect: number;
+        }> = [];
+
+        for (const item of attempts) {
+            const attemptIndex = Number(item?.attemptIndex);
+            const questionId = Number(item?.questionId);
+            const selectedAnswerId = Number(item?.selectedAnswerId);
+            const questionAnswers = validAnswers.get(questionId);
+
+            if (
+                !Number.isInteger(attemptIndex) || attemptIndex < 0 ||
+                !Number.isInteger(questionId) || questionId <= 0 ||
+                !Number.isInteger(selectedAnswerId) || selectedAnswerId <= 0 ||
+                !questionAnswers?.has(selectedAnswerId) ||
+                seenAttemptIndexes.has(attemptIndex)
+            ) {
+                res.status(400).json({ message: 'Có đáp án Quiz không thuộc bài học hoặc bị trùng lượt.' });
+                return;
+            }
+
+            seenAttemptIndexes.add(attemptIndex);
+            sanitizedAttempts.push({
+                attemptIndex,
+                questionId,
+                selectedAnswerId,
+                isCorrect: questionAnswers.get(selectedAnswerId) ? 1 : 0
+            });
+        }
+
+        const placeholders = sanitizedAttempts.map(() => '(?, ?, ?, ?, ?, ?, ?, NOW())').join(', ');
+        const values = sanitizedAttempts.flatMap((item) => [
+            userId,
+            sessionId,
+            item.attemptIndex,
+            lessonId,
+            item.questionId,
+            item.selectedAnswerId,
+            item.isCorrect
+        ]);
+
+        const [insertResult]: any = await pool.query(
+            `INSERT IGNORE INTO user_quiz_attempts
+                (user_id, session_id, attempt_index, lesson_id, question_id, selected_answer_id, is_correct, answered_at)
+             VALUES ${placeholders}`,
+            values
+        );
+
+        res.status(201).json({
+            savedAttempts: Number(insertResult.affectedRows) || 0,
+            incorrectAttempts: sanitizedAttempts.filter((item) => item.isCorrect === 0).length
+        });
+    } catch (error) {
+        console.error('Lỗi lưu lịch sử Quiz:', error);
+        res.status(500).json({ message: 'Không thể lưu lịch sử Quiz.' });
     }
 };
 
@@ -283,7 +388,9 @@ export const getUserRewards = async (req: Request, res: Response): Promise<void>
         }
 
         const [rewardRows]: any = await pool.query(
-            'SELECT total_stars, total_coins, current_streak, last_study_date FROM user_rewards WHERE user_id = ?',
+            `SELECT total_stars, total_coins, current_streak,
+                    DATE_FORMAT(last_study_date, '%Y-%m-%d') AS last_study_date
+             FROM user_rewards WHERE user_id = ?`,
             [userId]
         );
         const rewards = rewardRows[0] || { total_stars: 0, total_coins: 0, current_streak: 0 };

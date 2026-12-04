@@ -30,14 +30,12 @@ interface AnalyticsData {
 
 const LESSON_TYPE_COLOR: Record<string, string> = {
   FLASHCARD: '#3B82F6',
-  VIDEO: '#8B5CF6',
   QUIZ: '#F59E0B',
   GAME: '#10B981',
 };
 
 const LESSON_TYPE_LABEL: Record<string, string> = {
   FLASHCARD: '📚 Flashcard',
-  VIDEO: '🎬 Video',
   QUIZ: '🎯 Quiz',
   GAME: '🎮 Game',
 };

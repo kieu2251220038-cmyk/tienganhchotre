@@ -118,7 +118,7 @@ CREATE TABLE `lessons` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `topic_id` int(11) NOT NULL,
   `title` varchar(200) NOT NULL,
-  `lesson_type` enum('VIDEO','FLASHCARD','SPEAKING','QUIZ','GAME') NOT NULL,
+  `lesson_type` enum('FLASHCARD','SPEAKING','QUIZ','GAME') NOT NULL,
   `difficulty` int(11) DEFAULT 1,
   `sort_order` int(11) DEFAULT 0,
   `status` enum('DRAFT','PUBLISHED') DEFAULT 'PUBLISHED',
@@ -157,7 +157,7 @@ DROP TABLE IF EXISTS `media_assets`;
 CREATE TABLE `media_assets` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `title` varchar(200) DEFAULT NULL,
-  `media_type` enum('IMAGE','AUDIO','VIDEO') DEFAULT NULL,
+  `media_type` enum('IMAGE','AUDIO') DEFAULT NULL,
   `file_url` varchar(500) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)

@@ -37,7 +37,7 @@ export interface AdminLesson {
   id: number;
   topic_id: number;
   title: string;
-  lesson_type: 'VIDEO' | 'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME';
+  lesson_type: 'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME';
   difficulty: number;
   sort_order: number;
   status: 'DRAFT' | 'PUBLISHED';

@@ -41,10 +41,9 @@ async function seed() {
       await conn.query(`
         INSERT INTO lessons (topic_id, title, lesson_type, difficulty, sort_order, status, approval_status, target_age, learning_outcomes, sample_materials_url)
         VALUES 
-        (?, 'Bảng Chữ Cái A B C - Nhận Biết Âm Đầu 🎵', 'VIDEO', 1, 1, 'PUBLISHED', 'APPROVED', 3, 'Bé nghe bài hát Alphabet Song, phát âm đúng âm /æ/, /b/, /k/ của chữ A, B, C.', 'https://kids-english.example/materials/age3-alphabet-video-guide.pdf'),
         (?, 'Thẻ Từ Chữ Cái & Đồ Vật: A - Apple, B - Ball, C - Cat 🍎', 'FLASHCARD', 1, 2, 'PUBLISHED', 'APPROVED', 3, 'Bé nhìn mặt chữ và ghép với hình ảnh đồ vật tương ứng, tăng phản xạ ghi nhớ thị giác.', 'https://kids-english.example/materials/age3-flashcard-alphabet.pdf'),
         (?, 'Trắc Nghiệm Bé Yêu: Đố Bé Chữ Cái Gì Đây? 🎈', 'QUIZ', 1, 3, 'PUBLISHED', 'APPROVED', 3, 'Bé chọn đúng chữ cái tương ứng với hình ảnh quả táo, quả bóng hoặc chú mèo.', 'https://kids-english.example/materials/age3-quiz-sheet.pdf')
-      `, [alphaTopicId, alphaTopicId, alphaTopicId]);
+      `, [alphaTopicId, alphaTopicId]);
       console.log('Seeded Alphabet lessons for Age 3');
 
       // Add sample vocabularies
@@ -82,10 +81,9 @@ async function seed() {
       await conn.query(`
         INSERT INTO lessons (topic_id, title, lesson_type, difficulty, sort_order, status, approval_status, target_age, learning_outcomes, sample_materials_url)
         VALUES 
-        (?, 'Đếm Số 1 Đến 5 Cùng Những Chú Khỉ 🐒', 'VIDEO', 1, 1, 'PUBLISHED', 'APPROVED', 4, 'Bé nhận biết và đếm các số One, Two, Three, Four, Five qua hình ảnh sinh động.', 'https://kids-english.example/materials/age4-numbers-video-guide.pdf'),
         (?, 'Thẻ Từ Số Đếm & Số Lượng 1 - 10 🖐️', 'FLASHCARD', 1, 2, 'PUBLISHED', 'APPROVED', 4, 'Bé nối số với số lượng quả táo, chú gấu tương ứng từ 1 đến 10.', 'https://kids-english.example/materials/age4-flashcard-numbers.pdf'),
         (?, 'Thử Thách Nối Số: Bé Giỏi Đếm Nhanh 🎯', 'QUIZ', 1, 3, 'PUBLISHED', 'APPROVED', 4, 'Bé trả lời câu hỏi How many? và chọn đúng đáp án con số tiếng Anh.', 'https://kids-english.example/materials/age4-quiz-numbers.pdf')
-      `, [numTopicId, numTopicId, numTopicId]);
+      `, [numTopicId, numTopicId]);
 
       await conn.query(`
         INSERT INTO vocabularies (topic_id, word, meaning_vi, phonetic)

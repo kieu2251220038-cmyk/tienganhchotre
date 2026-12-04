@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
-import { progressService, type LessonRewardResult } from '../../services/progressService';
+import { progressService, type LessonRewardResult, type QuizAttemptInput } from '../../services/progressService';
 import { authService } from '../../services/authService';
 import type { Question, Answer } from '../../types';
 import { cancelSpeech, speakBilingual, sounds } from '../../utils/soundEffects';
@@ -44,6 +44,10 @@ const getBilingualQuestionText = (questionText: string): { english: string; viet
   return { english: text, vietnamese: '' };
 };
 
+const createQuizSessionId = (): string => (
+  `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+);
+
 export default function QuizLesson() {
   const { lessonId = '3' } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
@@ -62,6 +66,9 @@ export default function QuizLesson() {
   const [coinReward, setCoinReward] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
+  const quizSessionIdRef = useRef('');
+  const quizAttemptsRef = useRef<QuizAttemptInput[]>([]);
+  const attemptIndexRef = useRef(0);
 
   useEffect(() => {
     setQuizLoading(true);
@@ -69,6 +76,9 @@ export default function QuizLesson() {
     setQuestions([]);
     setReward(null);
     setCoinReward(null);
+    quizSessionIdRef.current = createQuizSessionId();
+    quizAttemptsRef.current = [];
+    attemptIndexRef.current = 0;
     void progressService.getLessonRewardPreview(Number(lessonId))
       .then((preview) => setCoinReward(preview.coinsEarned))
       .catch(() => setCoinReward(null));
@@ -117,6 +127,15 @@ export default function QuizLesson() {
     setIsAnswered(true);
     setWrongAnswerWasRetry(false);
 
+    if (Number.isInteger(currentQ.id) && Number.isInteger(ans.id)) {
+      quizAttemptsRef.current.push({
+        attemptIndex: attemptIndexRef.current,
+        questionId: currentQ.id,
+        selectedAnswerId: ans.id
+      });
+      attemptIndexRef.current += 1;
+    }
+
     if (isCorrectAnswer(ans)) {
       sounds.playCorrect();
       setCelebrationKey((key) => key + 1);
@@ -136,7 +155,7 @@ export default function QuizLesson() {
     }
   };
 
-  const handleNextQuestion = () => {
+  const handleNextQuestion = async () => {
     sounds.playClick();
     cancelSpeech();
     if (currentIndex < questions.length - 1) {
@@ -147,12 +166,20 @@ export default function QuizLesson() {
     } else {
       setIsFinished(true);
       const user = authService.getCurrentUser();
-      progressService.completeLesson(user.id, Number(lessonId), score, 3).then((r) => {
-        if (r) {
-          setReward(r);
-          setCoinReward(r.coinsEarned);
+      try {
+        await progressService.saveQuizAttempts(Number(lessonId), quizSessionIdRef.current, quizAttemptsRef.current);
+      } catch (error) {
+        console.error('Không thể lưu lịch sử chọn đáp án Quiz:', error);
+      }
+      try {
+        const result = await progressService.completeLesson(user.id, Number(lessonId), score, 3);
+        if (result) {
+          setReward(result);
+          setCoinReward(result.coinsEarned);
         }
-      });
+      } catch (error) {
+        console.error('Không thể lưu hoàn thành Quiz:', error);
+      }
     }
   };
 
@@ -167,6 +194,9 @@ export default function QuizLesson() {
     setWrongAnswerWasRetry(false);
     setScore(0);
     setIsFinished(false);
+    quizSessionIdRef.current = createQuizSessionId();
+    quizAttemptsRef.current = [];
+    attemptIndexRef.current = 0;
   };
 
   if (quizLoading || quizLoadError || questions.length === 0) {

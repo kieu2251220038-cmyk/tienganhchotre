@@ -3,8 +3,6 @@ const path = require('path');
 
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-const VIDEO_URL = 'https://www.youtube.com/embed/t99ULJjCsaM?autoplay=0';
-
 const curriculum = [
   {
     age: 3,
@@ -40,7 +38,6 @@ const curriculum = [
           ['Cat', 'Con mèo', '/kæt/'], ['Dog', 'Con chó', '/dɔːɡ/'], ['Cow', 'Con bò', '/kaʊ/'],
           ['ABC Song', 'Bài hát ABC', ''], ['Hello Song', 'Bài hát Hello', '']
         ],
-        video: ['Bài hát ABC và Hello Song', VIDEO_URL],
         game: ['Lật thẻ con vật', 'MEMORY_CARDS', 1]
       }
     ]
@@ -226,7 +223,7 @@ const topicsToHide = [
 async function ensureSpeakingType(connection) {
   const [columns] = await connection.query("SHOW COLUMNS FROM lessons LIKE 'lesson_type'");
   if (columns[0] && !String(columns[0].Type).includes("'SPEAKING'")) {
-    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('VIDEO', 'FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
+    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
   }
 }
 
@@ -295,7 +292,7 @@ async function upsertGame(connection, topicId, age, topic, order, game) {
     const [result] = await connection.query('INSERT INTO mini_games (topic_id, name, game_type, difficulty, points, is_active, sort_order) VALUES (?, ?, ?, ?, ?, 1, ?)', [topicId, name, type, difficulty, points, order]);
     gameId = result.insertId;
   }
-  await upsertLesson(connection, topicId, age, 'GAME', topic.video ? 4 : 3, name, `Bé ${age} tuổi luyện tập qua trò chơi ${name}.`, difficulty, null, gameId);
+  await upsertLesson(connection, topicId, age, 'GAME', 3, name, `Bé ${age} tuổi luyện tập qua trò chơi ${name}.`, difficulty, null, gameId);
 }
 
 async function hideOldTopics(connection) {
@@ -337,9 +334,6 @@ async function seed() {
         const difficulty = Math.max(1, Math.min(5, course.age - 2));
         await upsertLesson(connection, topicId, course.age, 'FLASHCARD', 1, `Học bài: ${topic.name}`, `Bé ${course.age} tuổi học ${topic.name}.`, difficulty);
         await upsertLesson(connection, topicId, course.age, 'SPEAKING', 2, `Nói cùng AI: ${topic.name}`, `Bé ${course.age} tuổi luyện nói ${topic.name}.`, difficulty);
-        if (topic.video) {
-          await upsertLesson(connection, topicId, course.age, 'VIDEO', 3, topic.video[0], 'Bé nghe và bắt chước theo bài hát tiếng Anh.', difficulty, topic.video[1]);
-        }
         await upsertGame(connection, topicId, course.age, topic, index + 1, topic.game);
         topicCount += 1;
         gameCount += 1;

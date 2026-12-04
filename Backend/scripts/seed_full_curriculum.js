@@ -471,8 +471,8 @@ async function ensureSpeakingLessonType(connection) {
   const type = columns[0]?.Type || '';
   if (!type.includes("'SPEAKING'")) {
     // Các lesson Speaking đã seed nhầm thành chuỗi rỗng khi enum cũ chưa hỗ trợ loại này.
-    await connection.query("UPDATE lessons SET lesson_type = 'VIDEO' WHERE lesson_type = '' AND title LIKE 'Listening & Speaking:%'");
-    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('VIDEO', 'FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
+    await connection.query("UPDATE lessons SET lesson_type = 'SPEAKING' WHERE lesson_type = '' AND title LIKE 'Listening & Speaking:%'");
+    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
   }
 }
 

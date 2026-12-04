@@ -91,6 +91,20 @@ export const authService = {
     }
   },
 
+  async registerExpert(email: string, username: string, password: string, displayName: string): Promise<User> {
+    try {
+      const res = await API.post('/auth/register/expert', { email, username, password, displayName });
+      if (res.data && res.data.token && res.data.user?.role === 'EXPERT') {
+        this.setCurrentUser(res.data.user, res.data.token);
+        return res.data.user;
+      }
+      throw new Error('Dữ liệu đăng ký chuyên gia trả về không hợp lệ');
+    } catch (err: unknown) {
+      const errorMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      throw new Error(errorMsg || 'Đăng ký tài khoản chuyên gia không thành công');
+    }
+  },
+
   async requestPasswordReset(email: string): Promise<void> {
     try {
       await API.post('/auth/forgot-password/request-otp', { email });

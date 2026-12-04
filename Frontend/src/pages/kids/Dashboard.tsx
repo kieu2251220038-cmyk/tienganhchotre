@@ -6,6 +6,7 @@ import { authService } from '../../services/authService';
 import { userDataService } from '../../services/userDataService';
 import type { Course, Lesson, UserRewardsData } from '../../types';
 import { sounds } from '../../utils/soundEffects';
+import { getMillisecondsUntilNextMidnight } from '../../utils/streak';
 import ChestRewardModal from '../../components/kids/ChestRewardModal';
 
 interface LevelTab {
@@ -201,6 +202,33 @@ export default function Dashboard() {
 
   useEffect(() => {
     progressService.getUserRewards(user.id).then(setRewards).catch(() => setRewards(null));
+  }, [user.id]);
+
+  // Làm mới card chuỗi ngay sau 00:00 theo giờ địa phương của người học.
+  useEffect(() => {
+    let mounted = true;
+    let timeoutId: number | undefined;
+
+    const refreshAtMidnight = () => {
+      timeoutId = window.setTimeout(async () => {
+        if (!mounted) return;
+
+        try {
+          const nextRewards = await progressService.getUserRewards(user.id);
+          if (mounted) setRewards(nextRewards);
+        } catch (error) {
+          console.error('Không thể đồng bộ streak lúc sang ngày mới:', error);
+        } finally {
+          if (mounted) refreshAtMidnight();
+        }
+      }, getMillisecondsUntilNextMidnight());
+    };
+
+    refreshAtMidnight();
+    return () => {
+      mounted = false;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
   }, [user.id]);
 
   useEffect(() => {

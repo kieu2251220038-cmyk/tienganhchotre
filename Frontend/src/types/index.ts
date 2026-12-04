@@ -38,7 +38,7 @@ export interface Topic {
   vocabulary_count?: number;
 }
 
-export type LessonType = 'VIDEO' | 'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME';
+export type LessonType = 'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME';
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface Lesson {
@@ -277,6 +277,7 @@ export interface ChildPracticeRecommendation {
   rationale: string;
   steps: ChildPracticeStep[];
   parentSupport: string;
+  focusItems?: string[];
 }
 
 export interface ChildPracticePlan {

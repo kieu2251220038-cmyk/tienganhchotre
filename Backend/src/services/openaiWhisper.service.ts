@@ -12,7 +12,7 @@ const isEnabled = (): boolean =>
 const getClient = (): OpenAI => {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error('Chưa cấu hình OPENAI_API_KEY trong Backend/.env.');
-  return new OpenAI({ apiKey });
+  return new OpenAI({ apiKey, timeout: 10_000 });
 };
 
 export const openAIWhisperStatus = () => ({

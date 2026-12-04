@@ -30,7 +30,7 @@ export default function Lessons() {
   // Form State (A07)
   const [topicId, setTopicId] = useState(1);
   const [title, setTitle] = useState('');
-  const [lessonType, setLessonType] = useState<'VIDEO' | 'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME'>('FLASHCARD');
+  const [lessonType, setLessonType] = useState<'FLASHCARD' | 'SPEAKING' | 'QUIZ' | 'GAME'>('FLASHCARD');
   const [difficulty, setDifficulty] = useState(1);
   const [sortOrder, setSortOrder] = useState(1);
 
@@ -300,11 +300,9 @@ export default function Lessons() {
                     fontWeight: 700,
                     backgroundColor:
                       l.lesson_type === 'FLASHCARD' ? '#FEF3C7' :
-                      l.lesson_type === 'VIDEO' ? '#EFF6FF' :
                       l.lesson_type === 'QUIZ' ? '#FDF2F8' : '#F0FDF4',
                     color:
                       l.lesson_type === 'FLASHCARD' ? '#B45309' :
-                      l.lesson_type === 'VIDEO' ? '#1D4ED8' :
                       l.lesson_type === 'QUIZ' ? '#BE185D' : '#15803D'
                   }}>
                     {l.lesson_type}

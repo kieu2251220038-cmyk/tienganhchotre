@@ -28,7 +28,7 @@ export const getLessonsForReview = async (req: Request, res: Response): Promise<
             JOIN topics t ON l.topic_id = t.id
             JOIN courses c ON t.course_id = c.id
             LEFT JOIN users u_rev ON l.reviewed_by = u_rev.id
-            WHERE 1 = 1
+            WHERE l.lesson_type <> 'VIDEO'
         `;
 
         const params: any[] = [];
@@ -77,7 +77,7 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
         }
 
         const [reviewerRows]: any = await pool.query(
-            'SELECT id, role FROM users WHERE id = ? AND role IN ("EXPERT", "ADMIN")',
+            'SELECT id, role FROM users WHERE id = ? AND role = "EXPERT"',
             [reviewerId]
         );
         if (reviewerRows.length === 0) {
@@ -89,7 +89,7 @@ export const reviewLesson = async (req: Request, res: Response): Promise<void> =
             `SELECT id, topic_id, lesson_type, mini_game_id,
                     (SELECT COUNT(*) FROM questions q WHERE q.lesson_id = lessons.id) AS question_count
              FROM lessons
-             WHERE id = ?`,
+             WHERE id = ? AND lesson_type <> 'VIDEO'`,
             [id]
         );
         if (lessonRows.length === 0) {
@@ -289,7 +289,7 @@ export const reviewTopic = async (req: Request, res: Response): Promise<void> =>
         }
 
         const [reviewerRows]: any = await pool.query(
-            'SELECT id FROM users WHERE id = ? AND role IN ("EXPERT", "ADMIN")',
+            'SELECT id FROM users WHERE id = ? AND role = "EXPERT"',
             [reviewerId]
         );
         if (reviewerRows.length === 0) {
@@ -386,7 +386,7 @@ export const getCurriculumStandards = async (req: Request, res: Response): Promi
             focus: 'Nhận biết âm vị, màu sắc và cảm quan hình ảnh',
             criteria: [
                 'Hình ảnh minh họa có độ tương phản cao, đường nét to, màu sắc tươi vui.',
-                'Thời lượng video/bài học lý tưởng: 3 - 5 phút/buổi.',
+                'Thời lượng bài học lý tưởng: 3 - 5 phút/buổi.',
                 'Tập trung phát âm Phonics chuẩn từng âm tiết đơn giản (A, B, C, Dog, Cat).',
                 'Không dùng văn bản phức tạp, 100% kết hợp âm thanh tự nhiên sinh động.'
             ]

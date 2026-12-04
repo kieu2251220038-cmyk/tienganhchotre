@@ -20,6 +20,7 @@ export const getTopicsByCourse = async (req: Request, res: Response): Promise<vo
                          WHERE l_topic.topic_id = topics.id
                            AND l_topic.status = "PUBLISHED"
                            AND l_topic.approval_status = "APPROVED"
+                           AND l_topic.lesson_type <> "VIDEO"
                      )
                    ORDER BY course_id ASC, sort_order ASC`;
         let params: any[] = [];
@@ -33,6 +34,7 @@ export const getTopicsByCourse = async (req: Request, res: Response): Promise<vo
                          WHERE l_topic.topic_id = topics.id
                            AND l_topic.status = "PUBLISHED"
                            AND l_topic.approval_status = "APPROVED"
+                           AND l_topic.lesson_type <> "VIDEO"
                      )
                    ORDER BY sort_order ASC`;
             params = [courseId];
@@ -93,6 +95,7 @@ export const getVocabulariesByTopic = async (req: Request, res: Response): Promi
                          WHERE l_topic.topic_id = t.id
                            AND l_topic.status = "PUBLISHED"
                            AND l_topic.approval_status = "APPROVED"
+                           AND l_topic.lesson_type <> "VIDEO"
                      )
                )`,
             [topicId]
@@ -129,6 +132,7 @@ export const getFlashcardsByTopic = async (req: Request, res: Response): Promise
                          WHERE l_topic.topic_id = t.id
                            AND l_topic.status = "PUBLISHED"
                            AND l_topic.approval_status = "APPROVED"
+                           AND l_topic.lesson_type <> "VIDEO"
                      )
                )
              ORDER BY v.id ASC`,
@@ -179,6 +183,7 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
                AND t.approval_status = "APPROVED"
                AND l.status = "PUBLISHED"
                AND l.approval_status = "APPROVED"
+               AND l.lesson_type <> "VIDEO"
                AND (l.lesson_type <> "GAME" OR (mg.id IS NOT NULL AND mg.is_active = 1))
                AND (l.lesson_type <> "QUIZ" OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))`,
             [lessonId]

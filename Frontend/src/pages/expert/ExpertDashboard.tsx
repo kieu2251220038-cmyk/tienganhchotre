@@ -27,6 +27,8 @@ export default function ExpertDashboard() {
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
 
+  const canReview = expertUser?.role === 'EXPERT';
+
   const fetchStats = () => {
     expertService.getStats().then(setStats).catch(console.error);
   };
@@ -711,7 +713,7 @@ export default function ExpertDashboard() {
                         {loadingDetail ? 'Đang tải...' : '👁 Xem nội dung'}
                       </button>
 
-                      {lesson.approval_status !== 'APPROVED' && (
+                      {canReview && lesson.approval_status !== 'APPROVED' && (
                         <button
                           onClick={() => handleApprove(lesson)}
                           style={{
@@ -731,7 +733,7 @@ export default function ExpertDashboard() {
                         </button>
                       )}
 
-                      <button
+                      {canReview && <button
                         onClick={() => handleOpenRejectModal(lesson)}
                         style={{
                           backgroundColor: '#FEE2E2',
@@ -746,7 +748,7 @@ export default function ExpertDashboard() {
                         }}
                       >
                         ✍️ Góp Ý / Trả Về
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 );
@@ -788,8 +790,8 @@ export default function ExpertDashboard() {
                       {topic.review_notes && <div style={{ marginTop: '7px', color: '#B91C1C', fontSize: '12px', fontWeight: 600 }}>💬 Phản biện: “{topic.review_notes}”</div>}
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      {topicStatus !== 'APPROVED' && <button type="button" onClick={() => handleApproveTopic(topic)} style={{ backgroundColor: '#10B981', color: '#FFFFFF', border: 'none', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer', boxShadow: '0 3px 0 #059669' }}>✓ Phê duyệt</button>}
-                      <button type="button" onClick={() => handleOpenTopicRejectModal(topic)} style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer' }}>✍️ Góp ý / Trả về</button>
+                      {canReview && topicStatus !== 'APPROVED' && <button type="button" onClick={() => handleApproveTopic(topic)} style={{ backgroundColor: '#10B981', color: '#FFFFFF', border: 'none', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer', boxShadow: '0 3px 0 #059669' }}>✓ Phê duyệt</button>}
+                      {canReview && <button type="button" onClick={() => handleOpenTopicRejectModal(topic)} style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '10px 16px', fontFamily: 'Fredoka, sans-serif', fontWeight: 700, cursor: 'pointer' }}>✍️ Góp ý / Trả về</button>}
                     </div>
                   </div>
                 );
@@ -1010,10 +1012,10 @@ export default function ExpertDashboard() {
             </section>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '24px', flexWrap: 'wrap' }}>
-              {lessonDetail.lesson.approval_status !== 'APPROVED' && (
+              {canReview && lessonDetail.lesson.approval_status !== 'APPROVED' && (
                 <button type="button" onClick={() => handleApprove(lessonDetail.lesson)} style={{ padding: '11px 16px', borderRadius: '12px', border: 'none', backgroundColor: '#10B981', color: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>✓ Phê duyệt bài này</button>
               )}
-              <button type="button" onClick={() => { handleOpenRejectModal(lessonDetail.lesson); setLessonDetail(null); }} style={{ padding: '11px 16px', borderRadius: '12px', border: '1.5px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: 800, cursor: 'pointer' }}>✍ Góp ý / Trả về</button>
+              {canReview && <button type="button" onClick={() => { handleOpenRejectModal(lessonDetail.lesson); setLessonDetail(null); }} style={{ padding: '11px 16px', borderRadius: '12px', border: '1.5px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: 800, cursor: 'pointer' }}>✍ Góp ý / Trả về</button>}
               <button type="button" onClick={() => setLessonDetail(null)} style={{ padding: '11px 16px', borderRadius: '12px', border: '1.5px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#475569', fontWeight: 800, cursor: 'pointer' }}>Đóng</button>
             </div>
           </div>

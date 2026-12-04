@@ -714,6 +714,167 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
             GROUP BY l.lesson_type
         `, [childId]);
 
+        const numericChildId = Number(childId);
+        const [childRows]: any = await pool.query(
+            'SELECT age_group, daily_goal_minutes FROM users WHERE id = ? LIMIT 1',
+            [numericChildId]
+        );
+        const childAgeGroup = childRows?.[0]?.age_group || null;
+        const [[vocabularyRows], [quizLessonRows], [speakingRows]]: any = await Promise.all([
+            pool.query(`
+                SELECT
+                    v.word,
+                    v.meaning_vi,
+                    v.phonetic,
+                    COALESCE(uv.review_count, 0) AS review_count,
+                    CASE WHEN uv.vocabulary_id IS NULL THEN 1 ELSE 0 END AS is_new
+                FROM vocabularies v
+                JOIN topics t ON t.id = v.topic_id
+                JOIN courses c ON c.id = t.course_id
+                LEFT JOIN user_vocabulary_progress uv
+                    ON uv.vocabulary_id = v.id AND uv.user_id = ?
+                WHERE c.status = 'PUBLISHED'
+                  AND (? IS NULL OR c.age_group = ?)
+                ORDER BY is_new DESC, review_count ASC, uv.last_reviewed_at ASC, v.id ASC
+                LIMIT 8
+            `, [numericChildId, childAgeGroup, childAgeGroup]),
+            pool.query(`
+                SELECT
+                    p.score,
+                    l.id AS lesson_id,
+                    l.title AS lesson_title,
+                    l.topic_id,
+                    t.name AS topic_name
+                FROM user_progress p
+                JOIN lessons l ON l.id = p.lesson_id
+                LEFT JOIN topics t ON t.id = l.topic_id
+                WHERE p.user_id = ?
+                  AND p.status = 'COMPLETED'
+                  AND l.lesson_type = 'QUIZ'
+                ORDER BY p.score ASC, p.completed_at DESC
+                LIMIT 3
+            `, [numericChildId]),
+            pool.query(
+                `SELECT attempts FROM speaking_summaries WHERE user_id = ? ORDER BY completed_at DESC, id DESC LIMIT 30`,
+                [numericChildId]
+            )
+        ]);
+
+        const ageFilteredVocabularyRows = vocabularyRows || [];
+
+        let quizAttemptRows: any[] = [];
+        try {
+            const [rows]: any = await pool.query(`
+                SELECT
+                    qa.question_id,
+                    q.question_text,
+                    l.title AS lesson_title,
+                    t.name AS topic_name,
+                    COUNT(*) AS wrong_count
+                FROM user_quiz_attempts qa
+                JOIN questions q ON q.id = qa.question_id
+                JOIN lessons l ON l.id = qa.lesson_id
+                LEFT JOIN topics t ON t.id = l.topic_id
+                WHERE qa.user_id = ? AND qa.is_correct = 0
+                GROUP BY qa.question_id, q.question_text, l.title, t.name
+                ORDER BY wrong_count DESC, qa.question_id ASC
+                LIMIT 5
+            `, [numericChildId]);
+            quizAttemptRows = rows;
+        } catch (error) {
+            // Giữ API skills hoạt động với database cũ trước khi chạy migration quiz-attempts.
+            console.warn('Chưa có bảng user_quiz_attempts, dùng dữ liệu điểm Quiz tổng hợp:', error);
+        }
+
+        const weakQuizLessonIds = (quizLessonRows || [])
+            .map((row: any) => Number(row.lesson_id))
+            .filter((id: number) => Number.isInteger(id) && id > 0);
+        let quizQuestionRows: any[] = [];
+        if (weakQuizLessonIds.length > 0) {
+            const placeholders = weakQuizLessonIds.map(() => '?').join(', ');
+            const [questionRows]: any = await pool.query(
+                `SELECT q.id AS question_id, q.lesson_id, q.question_text
+                 FROM questions q
+                 WHERE q.lesson_id IN (${placeholders})
+                 ORDER BY q.id ASC
+                 LIMIT 6`,
+                weakQuizLessonIds
+            );
+            quizQuestionRows = questionRows;
+        }
+
+        const vocabularyFocus = (ageFilteredVocabularyRows || []).map((row: any) => {
+            const reviewCount = Number(row.review_count) || 0;
+            const reviewLabel = Number(row.is_new) === 1
+                ? 'chưa có lượt ôn'
+                : `đã ôn ${reviewCount} lần`;
+            const phonetic = row.phonetic ? ` ${row.phonetic}` : '';
+            return `${row.word} (${row.meaning_vi})${phonetic} · ${reviewLabel}`;
+        });
+
+        const quizFocus = quizAttemptRows.map((row: any) => (
+            `Câu bé hay sai: ${String(row.question_text || '').trim()} · sai ${Number(row.wrong_count) || 0} lần`
+        ));
+        quizFocus.push(...(quizLessonRows || []).slice(0, 2).map((row: any) => (
+            `${row.lesson_title || 'Bài Quiz'}${row.topic_name ? ` · ${row.topic_name}` : ''} · điểm ${Math.round(Number(row.score) || 0)}%`
+        )));
+        const failedQuestionIds = new Set(quizAttemptRows.map((row: any) => Number(row.question_id)));
+        quizQuestionRows
+            .filter((row: any) => !failedQuestionIds.has(Number(row.question_id)))
+            .slice(0, 3)
+            .forEach((row: any) => {
+                quizFocus.push(`Câu ôn lại cùng bài: ${String(row.question_text || '').trim()}`);
+            });
+
+        const pronunciationStats = new Map<string, { word: string; scores: number[]; failedCount: number }>();
+        for (const row of speakingRows || []) {
+            let attempts: any = row.attempts;
+            if (typeof attempts === 'string') {
+                try {
+                    attempts = JSON.parse(attempts);
+                } catch {
+                    attempts = [];
+                }
+            }
+            if (!Array.isArray(attempts)) continue;
+
+            for (const attempt of attempts) {
+                const word = String(attempt?.word || '').trim();
+                if (!word) continue;
+                const score = Math.min(100, Math.max(0, Number(attempt?.score) || 0));
+                const key = word.toLowerCase();
+                const current = pronunciationStats.get(key) || { word, scores: [], failedCount: 0 };
+                current.scores.push(score);
+                if (score < 85) current.failedCount += 1;
+                pronunciationStats.set(key, current);
+            }
+        }
+
+        const phoneticByWord = new Map(
+            (ageFilteredVocabularyRows || [])
+                .filter((row: any) => row.phonetic)
+                .map((row: any) => [String(row.word).toLowerCase(), row.phonetic])
+        );
+        const pronunciationFocus = Array.from(pronunciationStats.values())
+            .map((item) => ({
+                ...item,
+                averageScore: Math.round(item.scores.reduce((sum, score) => sum + score, 0) / item.scores.length)
+            }))
+            .filter((item) => item.averageScore < 85 || item.failedCount > 0)
+            .sort((left, right) => left.averageScore - right.averageScore || right.failedCount - left.failedCount)
+            .slice(0, 5)
+            .map((item) => {
+                const phonetic = phoneticByWord.get(item.word.toLowerCase());
+                return `${item.word}${phonetic ? ` ${phonetic}` : ''} · điểm phát âm trung bình ${item.averageScore}% (${item.failedCount} lần dưới mục tiêu)`;
+            });
+
+        const focusItemsBySkill: Record<string, string[]> = {
+            FLASHCARD: vocabularyFocus.slice(0, 5),
+            QUIZ: quizFocus.slice(0, 5),
+            SPEAKING: pronunciationFocus,
+            GAME: []
+        };
+
         const skillDefinitions = [
             {
                 key: 'FLASHCARD',
@@ -738,14 +899,14 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
                 targetScore: 85
             },
             {
-                key: 'VIDEO',
-                label: 'Nghe Hiểu Âm Thanh (Listening)',
-                strength: 'Bé bắt nhịp âm thanh và ngữ điệu tự nhiên tốt.',
-                improvement: 'Nghe lại câu ngắn và nhắc lại từng cụm từ để tăng khả năng hiểu.',
-                practiceTip: 'Cùng bé nghe một bài hát hoặc đoạn hội thoại ngắn 2–3 lần.',
-                focus: 'Nhận diện từ khóa và hiểu ý chính khi nghe.',
-                nextStep: 'Nghe một câu 2 lần, dừng ở từ khóa, rồi nhắc lại cả câu.',
-                homePractice: 'Nghe một đoạn 1–2 phút cùng bé; sau đó hỏi bé chỉ ra 2 từ nghe được.',
+                key: 'SPEAKING',
+                label: 'Phát Âm (Pronunciation)',
+                strength: 'Bé phát âm rõ và tự tin các từ đã học.',
+                improvement: 'Luyện lại những từ có điểm phát âm thấp, bắt đầu chậm rồi tăng dần tốc độ.',
+                practiceTip: 'Luyện lại các từ bé phát âm chưa đạt mục tiêu trong mỗi buổi học.',
+                focus: 'Phát âm rõ âm đầu, âm cuối và nhịp của từ.',
+                nextStep: 'Nghe mẫu, đọc chậm từ cần luyện rồi nói lại 2–3 lần.',
+                homePractice: 'Cho bé nghe mẫu một lần, sau đó đọc lại từ yếu và ghi âm để tự nghe lại.',
                 targetScore: 85
             },
             {
@@ -874,7 +1035,7 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
             ? 'Chưa có đủ dữ liệu; hãy bắt đầu bằng một bài ngắn ở mỗi kỹ năng.'
             : prioritySkill
                 ? `Bé có nền tảng tốt ở ${strongestSkill?.label || 'một số kỹ năng'}, nhưng nên ưu tiên ${prioritySkill.label} trong các buổi học tới.`
-                : 'Bé đang duy trì tốt cả 4 kỹ năng; hãy tiếp tục học đều và tăng dần độ khó.';
+                : `Bé đang duy trì tốt cả ${skills.length} kỹ năng; hãy tiếp tục học đều và tăng dần độ khó.`;
 
         // Kế hoạch luyện tập có cấu trúc để frontend hiển thị thành các bước hành động.
         // Vẫn giữ recommendations dạng chuỗi ở trên để các client cũ không bị ảnh hưởng.
@@ -901,16 +1062,16 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
                 ],
                 parentSupport: 'Không đưa đáp án ngay; hãy hỏi “Con dựa vào từ nào trong câu hỏi?” để bé tự suy luận.'
             },
-            VIDEO: {
-                shortTitle: 'Nghe – nhận diện – nhắc lại',
+            SPEAKING: {
+                shortTitle: 'Luyện âm theo từ yếu',
                 frequency: '3 buổi/tuần, 10 phút',
-                objective: 'Bé nhận diện từ khóa và nắm được ý chính của một đoạn nghe ngắn.',
+                objective: 'Bé phát âm rõ hơn các từ đang có điểm thấp.',
                 steps: [
-                    { durationMinutes: 2, title: 'Nghe lần 1', detail: 'Nghe trọn đoạn ngắn để làm quen âm thanh, chưa cần trả lời ngay.' },
-                    { durationMinutes: 5, title: 'Nghe có mục tiêu', detail: 'Nghe lại và chỉ ra 2–3 từ khóa bé nhận ra được.' },
-                    { durationMinutes: 3, title: 'Nhắc lại', detail: 'Dừng ở từng câu ngắn để bé nhắc lại cụm từ quan trọng.' }
+                    { durationMinutes: 2, title: 'Nghe mẫu', detail: 'Nghe từ mẫu và chú ý âm đầu, âm cuối.' },
+                    { durationMinutes: 5, title: 'Đọc chậm', detail: 'Đọc từ cần luyện chậm 2–3 lần, sau đó nói tự nhiên.' },
+                    { durationMinutes: 3, title: 'Tự kiểm tra', detail: 'Ghi âm hoặc nói lại để so sánh với mẫu.' }
                 ],
-                parentSupport: 'Chọn đoạn nghe 1–2 phút, tốc độ vừa phải; ưu tiên hỏi bé nghe được gì thay vì kiểm tra quá nhiều.'
+                parentSupport: 'Cho bé nghe mẫu trước, khuyến khích bé đọc lại và chỉ sửa một âm mỗi lần.'
             },
             GAME: {
                 shortTitle: 'Phản xạ chính xác',
@@ -948,9 +1109,33 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
             : [...skills].sort((a, b) => b.score - a.score)
         ).slice(0, 2);
 
-        const practiceRecommendations = planSkills.map((skill) => {
+        const weakestPlannedSkill = planSkills[0];
+        const configuredDailyGoal = Number(childRows?.[0]?.daily_goal_minutes) || 15;
+        const baseSessionMinutes = totalCompletedLessons === 0
+            ? 10
+            : weakestPlannedSkill && weakestPlannedSkill.score < 70
+                ? 20
+                : weakestPlannedSkill && weakestPlannedSkill.score < 85
+                    ? 15
+                    : 10;
+        const sessionMinutes = Math.max(10, Math.min(20, baseSessionMinutes, configuredDailyGoal));
+        const recommendationBaseMinutes = Math.floor(sessionMinutes / Math.max(1, planSkills.length));
+        const recommendationExtraMinutes = sessionMinutes % Math.max(1, planSkills.length);
+
+        const practiceRecommendations = planSkills.map((skill, index) => {
             const template = practiceTemplates[skill.key as keyof typeof practiceTemplates] || practiceTemplates.FLASHCARD;
             const isMaintenance = skill.status === 'strong';
+            const focusItems = focusItemsBySkill[skill.key] || [];
+            const recommendationMinutes = recommendationBaseMinutes + (index < recommendationExtraMinutes ? 1 : 0);
+            let allocatedMinutes = 0;
+            const steps = template.steps.map((step, stepIndex) => {
+                const isLastStep = stepIndex === template.steps.length - 1;
+                const durationMinutes = isLastStep
+                    ? Math.max(1, recommendationMinutes - allocatedMinutes)
+                    : Math.max(1, Math.round((step.durationMinutes / 10) * recommendationMinutes));
+                allocatedMinutes += durationMinutes;
+                return { ...step, durationMinutes };
+            });
             const actionVerb = skill.status === 'not_started'
                 ? 'Bắt đầu'
                 : isMaintenance
@@ -984,12 +1169,13 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
                 targetScore: skill.targetScore,
                 lessonsCompleted: skill.lessonsCompleted,
                 gapToTarget: Math.max(0, skill.targetScore - skill.score),
-                durationMinutes: 10,
+                durationMinutes: recommendationMinutes,
                 frequency: template.frequency,
                 objective: template.objective,
                 rationale,
-                steps: template.steps,
-                parentSupport: template.parentSupport
+                steps,
+                parentSupport: template.parentSupport,
+                focusItems
             };
         });
 
@@ -999,11 +1185,11 @@ export const getChildSkillAssessment = async (req: Request, res: Response): Prom
             subtitle: primaryPlanSkill
                 ? `Tập trung vào ${primaryPlanSkill.label} trong phiên học tiếp theo.`
                 : 'Duy trì đều các kỹ năng để kết quả tiến bộ ổn định hơn.',
-            totalMinutes: 10,
+            totalMinutes: sessionMinutes,
             target: primaryPlanSkill
-                ? `Mục tiêu gần: ${primaryPlanSkill.targetScore}% · ưu tiên một phiên ${10} phút có chủ đích.`
+                ? `Mục tiêu gần: ${primaryPlanSkill.targetScore}% · ưu tiên một phiên ${sessionMinutes} phút có chủ đích.`
                 : 'Mục tiêu: duy trì thói quen học đều và tăng dần độ khó.',
-            note: 'Gợi ý được tạo từ điểm trung bình và số bài đã hoàn thành của bé trong hệ thống.',
+            note: 'Gợi ý được tạo từ điểm bài học, từ chưa hoặc ít ôn, bài Quiz điểm thấp, dữ liệu phát âm và mục tiêu hằng ngày của bé.',
             recommendations: practiceRecommendations
         };
 

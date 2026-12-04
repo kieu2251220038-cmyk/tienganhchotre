@@ -24,7 +24,6 @@ const MOCK_TOPICS: Topic[] = [
 const MOCK_LESSONS: Record<number, Lesson[]> = {
   1: [
     { id: 1, topic_id: 1, title: 'Pets - Thú cưng quen thuộc', lesson_type: 'FLASHCARD', difficulty: 1, sort_order: 1, status: 'PUBLISHED', is_completed: true },
-    { id: 2, topic_id: 1, title: 'Wild Animals - Bài hát muông thú', lesson_type: 'VIDEO', difficulty: 1, sort_order: 2, status: 'PUBLISHED', is_completed: true },
     { id: 3, topic_id: 1, title: 'Quiz: Đoán tên con vật', lesson_type: 'QUIZ', difficulty: 1, sort_order: 3, status: 'PUBLISHED', is_completed: false },
     { id: 4, topic_id: 1, title: 'Mini Game: Ghép tranh & từ', lesson_type: 'GAME', difficulty: 1, sort_order: 4, status: 'PUBLISHED', is_completed: false },
     { id: 5, topic_id: 1, title: 'Luyện phát âm AI: Con vật yêu thích', lesson_type: 'QUIZ', difficulty: 1, sort_order: 5, status: 'PUBLISHED', is_completed: false }

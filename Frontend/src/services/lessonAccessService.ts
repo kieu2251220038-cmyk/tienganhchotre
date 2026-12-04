@@ -40,7 +40,7 @@ export const lessonAccessService = {
     const lessonAge = normalizeAge(lesson.target_age || lesson.age_group, 0);
 
     // Tài khoản đã mở đến bậc nào thì được dùng toàn bộ hoạt động trong các bậc đó.
-    // Các bậc cao hơn chỉ được học trước FLASHCARD/VIDEO.
+    // Các bậc cao hơn chỉ được học trước FLASHCARD.
     if (maxInteractiveAge >= 8 || (lessonAge > 0 && lessonAge <= maxInteractiveAge)) {
       return {
         allowed: true,

@@ -2,13 +2,12 @@
 
 > Nền tảng học tiếng Anh vui nhộn dành cho trẻ từ **3–8 tuổi**.
 
-Kids English kết hợp lộ trình học trực quan, flashcard, video, luyện nói AI, quiz và mini game trong một hệ thống dành cho bé, phụ huynh, quản trị viên và chuyên gia giáo dục.
+Kids English kết hợp lộ trình học trực quan, flashcard, luyện nói AI, quiz và mini game trong một hệ thống dành cho bé, phụ huynh, quản trị viên và chuyên gia giáo dục.
 
 ## ✨ Tính năng chính
 
 - 🗺️ Lộ trình học theo độ tuổi từ 3 đến 8 tuổi
 - 📚 Flashcard và kho từ vựng theo chủ đề
-- 🎬 Bài học video
 - 🎙️ Luyện nói AI và chấm phát âm
 - 🎯 Quiz tương tác
 - 🎮 Mini game học tiếng Anh

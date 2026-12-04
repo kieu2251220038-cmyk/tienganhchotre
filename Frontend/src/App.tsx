@@ -23,6 +23,7 @@ import ParentDashboard from './pages/parent/ParentDashboard';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ParentRegister from './pages/auth/ParentRegister';
+import ExpertRegister from './pages/auth/ExpertRegister';
 import ForgotPassword from './pages/auth/ForgotPassword';
 
 // Admin Pages (A01 - A07)
@@ -79,6 +80,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/parent/register" element={<ParentRegister />} />
+        <Route path="/expert/register" element={<ExpertRegister />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* ================= EXPERT EDUCATION PORTAL ================= */}

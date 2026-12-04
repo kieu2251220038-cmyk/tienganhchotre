@@ -82,6 +82,7 @@ export const getCurriculumRoadmap = async (req: Request, res: Response): Promise
                        WHERE l_topic.topic_id = topics.id
                          AND l_topic.status = "PUBLISHED"
                          AND l_topic.approval_status = "APPROVED"
+                           AND l_topic.lesson_type <> "VIDEO"
                    )
                  ORDER BY sort_order ASC`,
                 [course.id]
@@ -146,7 +147,7 @@ export const searchMaterials = async (req: Request, res: Response): Promise<void
     try {
         const {
             age,          // '3', '4', '5', '6', '7', '8', 'all'
-            type,         // 'FLASHCARD', 'VIDEO', 'QUIZ', 'GAME', 'all'
+            type,         // 'FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME', 'all'
             keyword,      // text search
             approval      // 'APPROVED', 'all'
         } = req.query;
@@ -241,6 +242,7 @@ export const getLessonPedagogyDetail = async (req: Request, res: Response): Prom
               AND t.approval_status = 'APPROVED'
               AND l.status = 'PUBLISHED'
               AND l.approval_status = 'APPROVED'
+                      AND l.lesson_type <> 'VIDEO'
               AND (l.lesson_type <> 'GAME' OR (mg.id IS NOT NULL AND mg.is_active = 1))
               AND (l.lesson_type <> 'QUIZ' OR EXISTS (SELECT 1 FROM questions q_ready WHERE q_ready.lesson_id = l.id))
         `, [lessonId]);

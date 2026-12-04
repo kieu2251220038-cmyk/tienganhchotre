@@ -4,6 +4,7 @@ import { authService } from '../services/authService';
 import { progressService } from '../services/progressService';
 import { userDataService } from '../services/userDataService';
 import type { User, UserRewardsData } from '../types';
+import { getMillisecondsUntilNextMidnight } from '../utils/streak';
 
 export default function KidsLayout() {
   const location = useLocation();
@@ -64,6 +65,35 @@ export default function KidsLayout() {
       mounted = false;
     };
   }, [location.pathname, navigate]);
+
+  // Đồng bộ số ngày streak ngay khi bước sang ngày mới, không cần tải lại trang.
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let mounted = true;
+    let timeoutId: number | undefined;
+
+    const refreshAtMidnight = () => {
+      timeoutId = window.setTimeout(async () => {
+        if (!mounted) return;
+
+        try {
+          const nextRewards = await progressService.getUserRewards(user.id);
+          if (mounted) setRewards(nextRewards);
+        } catch (error) {
+          console.error('Không thể đồng bộ streak lúc sang ngày mới:', error);
+        } finally {
+          if (mounted) refreshAtMidnight();
+        }
+      }, getMillisecondsUntilNextMidnight());
+    };
+
+    refreshAtMidnight();
+    return () => {
+      mounted = false;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [user?.id]);
 
   const handleGoToParent = () => {
     const currentUser = authService.getCurrentUser();

@@ -1040,6 +1040,12 @@ export default function ParentDashboard() {
                         <div style={{ color: '#475569', fontSize: '12px', lineHeight: 1.5 }}><strong>Vì sao:</strong> {recommendation.rationale}</div>
                         <div style={{ color: '#334155', fontSize: '12px', lineHeight: 1.5 }}><strong>Kết quả mong đợi:</strong> {recommendation.objective}</div>
 
+                        {recommendation.focusItems?.length ? (
+                          <div style={{ backgroundColor: '#EFF6FF', borderLeft: '3px solid #3B82F6', borderRadius: '8px', padding: '8px 10px', color: '#1E3A8A', fontSize: '11px', lineHeight: 1.5 }}>
+                            <strong>Nên tập trung:</strong> {recommendation.focusItems.slice(0, 3).join(' · ')}
+                          </div>
+                        ) : null}
+
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '7px' }}>
                           {recommendation.steps.map((step, index) => (
                             <div key={`${recommendation.key}-${step.title}`} style={{ backgroundColor: '#F8FAFC', borderRadius: '10px', padding: '9px 8px', minHeight: '86px' }}>

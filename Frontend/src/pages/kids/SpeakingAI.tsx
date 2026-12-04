@@ -15,6 +15,7 @@ import { getVocabularyDisplayImage } from '../../utils/vocabularyVisuals';
 
 // Ngưỡng đạt dành cho trẻ nhỏ: chỉ cần mức tương đồng từ 50% trở lên.
 const PRONUNCIATION_PASS_SCORE = 50;
+const EXTRA_RECORDING_TIME_MS = 5_000;
 
 interface WordItem {
   id: number;
@@ -90,6 +91,7 @@ export default function SpeakingAI() {
   const lessonItems = topicLessonItems;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [isSpeakingSample, setIsSpeakingSample] = useState(false);
   const [recordingNotice, setRecordingNotice] = useState('');
   const [recognizedText, setRecognizedText] = useState<string>('');
@@ -223,6 +225,10 @@ export default function SpeakingAI() {
 
   const handleListenSample = () => {
     sounds.playClick();
+    if (isRecording || isTranscribing) {
+      setRecordingNotice('Bé hãy dừng ghi âm và chờ hệ thống chấm xong rồi mới nghe mẫu nhé!');
+      return;
+    }
     if (isSpeakingSample) {
       setRecordingNotice('Bé hãy nghe hết phần phát âm mẫu trước nhé!');
       return;
@@ -484,6 +490,7 @@ export default function SpeakingAI() {
 
     recorder.onstart = () => {
       setIsRecording(true);
+      setIsTranscribing(false);
       setRecordingNotice('');
       setRecognizedText('Đang ghi âm, bé hãy đọc thật rõ...');
       setScore(null);
@@ -496,6 +503,7 @@ export default function SpeakingAI() {
 
     recorder.onerror = () => {
       setIsRecording(false);
+      setIsTranscribing(false);
       hasSubmittedCurrentWordRef.current = true;
       mediaRecorderRef.current = null;
       stream.getTracks().forEach((track) => track.stop());
@@ -520,6 +528,7 @@ export default function SpeakingAI() {
       audioChunksRef.current = [];
       const audioBlob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
       setIsRecording(false);
+      setIsTranscribing(true);
       hasSubmittedCurrentWordRef.current = true;
 
       if (audioBlob.size === 0) {
@@ -528,6 +537,7 @@ export default function SpeakingAI() {
         setRecognizedText('');
         setAiFeedback('Không có âm thanh được ghi lại. Bé hãy nói sau khi micro bắt đầu nghe nhé!');
         sounds.playWrong();
+        setIsTranscribing(false);
         return;
       }
 
@@ -547,6 +557,7 @@ export default function SpeakingAI() {
         } else {
           result = await voiceService.transcribe(audioBlob, currentItem.word);
         }
+        setIsTranscribing(false);
         if (result.text.trim()) {
           applyTranscriptResult(result.text, () => undefined, result.phonemeScore ?? null);
         } else {
@@ -557,6 +568,7 @@ export default function SpeakingAI() {
           sounds.playWrong();
         }
       } catch (error: unknown) {
+        setIsTranscribing(false);
         setScore(0);
         savePronunciationAttempt(0, '');
         setRecognizedText('');
@@ -571,9 +583,10 @@ export default function SpeakingAI() {
     recorder.start();
     const wordCount = currentItem.word.trim().split(/\s+/).filter(Boolean).length;
     // Tự dừng sớm hơn sau khi bé nói xong; bé vẫn có thể chạm micro để dừng ngay.
-    const recordingDuration = wordCount <= 1
+    const baseRecordingDuration = wordCount <= 1
       ? 3000
       : Math.min(5000, 1300 + wordCount * 500);
+    const recordingDuration = baseRecordingDuration + EXTRA_RECORDING_TIME_MS;
     recordingTimerRef.current = window.setTimeout(() => {
       if (mediaRecorderRef.current === recorder && recorder.state === 'recording') recorder.stop();
     }, recordingDuration);
@@ -590,6 +603,16 @@ export default function SpeakingAI() {
       if (mediaRecorderRef.current?.state === 'recording') {
         mediaRecorderRef.current.stop();
       }
+      return;
+    }
+
+    if (isTranscribing) {
+      setRecordingNotice('Hệ thống đang chấm giọng nói, bé chờ tối đa 10 giây nhé!');
+      return;
+    }
+
+    if (isSpeakingSample) {
+      setRecordingNotice('Bé hãy nghe hết phát âm mẫu rồi mới bấm micro nhé!');
       return;
     }
 
@@ -620,10 +643,10 @@ export default function SpeakingAI() {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          // Giữ lại phụ âm đầu ngắn /d/; bộ lọc của trình duyệt đôi khi làm mất âm này.
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false
+          // Bật khử tiếng vọng để âm thanh phát từ loa không lọt vào bản ghi microphone.
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
         }
       });
       startWhisperRecording(stream);
@@ -788,10 +811,11 @@ export default function SpeakingAI() {
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: '28px',
-              cursor: isSpeakingSample ? 'wait' : 'pointer',
-              opacity: isSpeakingSample ? 0.8 : 1,
+              cursor: isSpeakingSample || isRecording || isTranscribing ? 'wait' : 'pointer',
+              opacity: isSpeakingSample || isRecording || isTranscribing ? 0.8 : 1,
               transition: 'all 0.2s ease'
             }}
+            disabled={isSpeakingSample || isRecording || isTranscribing}
           >
             <span style={{ fontSize: '72px', lineHeight: 1 }} aria-hidden="true">🔊</span>
           </button>
@@ -855,8 +879,9 @@ export default function SpeakingAI() {
               alignItems: 'center',
               justifyContent: 'center'
             }}
+            disabled={isTranscribing || isSpeakingSample}
           >
-            {isRecording ? '⏹️' : '🎙️'}
+            {isTranscribing ? '⏳' : isRecording ? '⏹️' : '🎙️'}
           </button>
           <div style={{
             fontFamily: 'Fredoka, sans-serif',
@@ -865,7 +890,13 @@ export default function SpeakingAI() {
             color: isRecording ? '#DC2626' : '#64748B',
             marginTop: '12px'
           }}>
-            {isRecording ? 'Đang lắng nghe bé nói (Chạm micro để chấm ngay)...' : 'Chạm vào micro để nói'}
+            {isTranscribing
+              ? 'Đang chấm giọng nói (tối đa 10 giây)...'
+              : isRecording
+              ? 'Đang lắng nghe bé nói (Chạm micro để chấm ngay)...'
+              : isSpeakingSample
+              ? 'Đang phát âm mẫu...'
+              : 'Chạm vào micro để nói'}
           </div>
         </div>
 
@@ -972,14 +1003,14 @@ export default function SpeakingAI() {
 
         <button
           onClick={handleNextWord}
-          disabled={score === null || isRecording}
+          disabled={score === null || isRecording || isTranscribing}
           className="btn-kid btn-primary"
           style={{
             flex: 1.5,
             padding: '14px',
             fontSize: '1.1rem',
-            opacity: score === null || isRecording ? 0.55 : 1,
-            cursor: score === null || isRecording ? 'not-allowed' : 'pointer'
+            opacity: score === null || isRecording || isTranscribing ? 0.55 : 1,
+            cursor: score === null || isRecording || isTranscribing ? 'not-allowed' : 'pointer'
           }}
         >
           {score !== null && score < PRONUNCIATION_PASS_SCORE && false

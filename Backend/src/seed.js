@@ -23,9 +23,7 @@ async function seed() {
     { id: 5, title: 'Apple Picture', type: 'IMAGE', url: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500&auto=format&fit=crop' },
     { id: 6, title: 'Banana Picture', type: 'IMAGE', url: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=500&auto=format&fit=crop' },
     { id: 7, title: 'Red Color', type: 'IMAGE', url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=500&auto=format&fit=crop' },
-    { id: 8, title: 'Blue Color', type: 'IMAGE', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=500&auto=format&fit=crop' },
-    { id: 9, title: 'Animals Song Video', type: 'VIDEO', url: 'https://www.youtube.com/embed/t99ULJjCsaM' },
-    { id: 10, title: 'Colors Song Video', type: 'VIDEO', url: 'https://www.youtube.com/embed/zxIpA5nF_LY' }
+    { id: 8, title: 'Blue Color', type: 'IMAGE', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=500&auto=format&fit=crop' }
   ];
 
   for (const m of mediaList) {
@@ -46,7 +44,7 @@ async function seed() {
     await conn.query('INSERT INTO vocabularies (topic_id, word, meaning_vi, phonetic, image_id) VALUES (2, "Blue", "Màu xanh dương", "/bluː/", 8)');
   }
 
-  // 3. Ensure lessons for all types (FLASHCARD, VIDEO, QUIZ, GAME, SPEAKING)
+  // 3. Ensure lessons for all supported types (FLASHCARD, QUIZ, GAME, SPEAKING)
   const [lessons] = await conn.query('SELECT id, lesson_type FROM lessons WHERE topic_id = 1');
   let quizLessonId = lessons.find(l => l.lesson_type === 'QUIZ')?.id;
   let gameLessonId = lessons.find(l => l.lesson_type === 'GAME')?.id;

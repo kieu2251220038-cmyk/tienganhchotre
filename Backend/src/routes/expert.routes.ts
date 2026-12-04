@@ -9,9 +9,9 @@ router.use(verifyToken, requireRole(['EXPERT', 'ADMIN']));
 
 router.get('/lessons', getLessonsForReview);
 router.get('/lessons/:id/detail', getLessonReviewDetail);
-router.put('/lessons/:id/review', requireRole(['EXPERT', 'ADMIN']), reviewLesson);
+router.put('/lessons/:id/review', requireRole(['EXPERT']), reviewLesson);
 router.get('/topics', getTopicsForReview);
-router.put('/topics/:id/review', requireRole(['EXPERT', 'ADMIN']), reviewTopic);
+router.put('/topics/:id/review', requireRole(['EXPERT']), reviewTopic);
 router.get('/stats', getExpertStats);
 router.get('/standards', getCurriculumStandards);
 

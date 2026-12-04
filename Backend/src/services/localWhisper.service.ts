@@ -33,6 +33,7 @@ let worker: ChildProcessWithoutNullStreams | null = null;
 let outputReader: Interface | null = null;
 const pendingRequests = new Map<string, PendingRequest>();
 const workerScript = path.resolve(__dirname, '../../scripts/whisper_worker.py');
+const LOCAL_WHISPER_TIMEOUT_MS = 10_000;
 
 const rejectPendingRequests = (error: Error) => {
   for (const [id, request] of pendingRequests) {
@@ -136,8 +137,9 @@ export const transcribeWithLocalWhisper = async (
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pendingRequests.delete(id);
-      reject(new Error('Whisper xử lý quá lâu. Bé hãy thử lại với một câu nói ngắn và rõ hơn nhé.'));
-    }, 90_000);
+      reject(new Error('Whisper xử lý quá 10 giây. Bé hãy thử lại với một câu nói ngắn và rõ hơn nhé.'));
+      if (worker && !worker.killed) worker.kill();
+    }, LOCAL_WHISPER_TIMEOUT_MS);
 
     pendingRequests.set(id, { resolve, reject, timer });
     try {

@@ -13,6 +13,7 @@ const databaseConfig = {
 };
 
 const tables = [
+  'user_quiz_attempts',
   'answers',
   'questions',
   'user_progress',

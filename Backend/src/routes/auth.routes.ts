@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, register, registerParent, requestPasswordReset, resetPassword, getProfile, updateProfile, getDemoToken, updatePlacementLevel } from '../controllers/auth.controller';
+import { login, register, registerParent, registerExpert, requestPasswordReset, resetPassword, getProfile, updateProfile, getDemoToken, updatePlacementLevel } from '../controllers/auth.controller';
 import { verifyToken, requireRole } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -7,6 +7,7 @@ const router = Router();
 router.post('/login', login);
 router.post('/register', register);
 router.post('/register/parent', registerParent);
+router.post('/register/expert', registerExpert);
 router.post('/forgot-password/request-otp', requestPasswordReset);
 router.post('/forgot-password/reset', resetPassword);
 router.get('/me', verifyToken, getProfile);

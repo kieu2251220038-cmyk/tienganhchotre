@@ -312,6 +312,70 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
     }
 };
 
+export const registerExpert = async (req: Request, res: Response): Promise<void> => {
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const email = normalizeEmail(req.body?.email);
+    const displayName = typeof req.body?.displayName === 'string'
+        ? req.body.displayName.trim()
+        : '';
+
+    if (!username || !password || !email || !displayName) {
+        res.status(400).json({ message: 'Họ tên, email, tên đăng nhập và mật khẩu không được để trống!' });
+        return;
+    }
+
+    if (!isValidEmail(email)) {
+        res.status(400).json({ message: 'Địa chỉ email chuyên gia không hợp lệ!' });
+        return;
+    }
+
+    if (password.length < 6) {
+        res.status(400).json({ message: 'Mật khẩu phải có ít nhất 6 ký tự.' });
+        return;
+    }
+
+    try {
+        const [existing]: any = await pool.query(
+            'SELECT id, username, email FROM users WHERE username = ? OR LOWER(email) = LOWER(?)',
+            [username, email]
+        );
+
+        if (existing.length > 0) {
+            const emailExists = existing.some((item: any) => item.email && String(item.email).toLowerCase() === email);
+            res.status(400).json({ message: emailExists ? 'Email đã được sử dụng!' : 'Tên đăng nhập đã tồn tại!' });
+            return;
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+        const [result]: any = await pool.query(
+            `INSERT INTO users
+                (username, email, password_hash, display_name, role, age_group, daily_goal_minutes)
+             VALUES (?, ?, ?, ?, 'EXPERT', NULL, 0)`,
+            [username, email, passwordHash, displayName]
+        );
+
+        const user = {
+            id: Number(result.insertId),
+            username,
+            email,
+            display_name: displayName,
+            role: 'EXPERT',
+            age_group: null
+        };
+        const token = createToken(user);
+
+        res.status(201).json({
+            message: 'Đăng ký tài khoản chuyên gia thành công!',
+            token,
+            user
+        });
+    } catch (error: any) {
+        console.error('Lỗi đăng ký tài khoản chuyên gia:', error);
+        res.status(500).json({ message: error.message || 'Lỗi hệ thống khi đăng ký tài khoản chuyên gia' });
+    }
+};
+
 export const requestPasswordReset = async (req: Request, res: Response): Promise<void> => {
     const email = normalizeEmail(req.body?.email);
 

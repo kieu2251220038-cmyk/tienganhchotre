@@ -20,3 +20,4 @@ docker-compose.override.yml
 .idea/
 .DS_Store
 *.local
+.tmp-cdp-profile/

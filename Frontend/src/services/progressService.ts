@@ -19,6 +19,12 @@ export interface LessonRewardPreview {
   isFirstTime: boolean;
 }
 
+export interface QuizAttemptInput {
+  attemptIndex: number;
+  questionId: number;
+  selectedAnswerId: number;
+}
+
 export interface ChestStatus {
   ageGroup: number;
   eligible: boolean;
@@ -58,6 +64,19 @@ export const progressService = {
 
   async getLessonRewardPreview(lessonId: number): Promise<LessonRewardPreview> {
     const res = await API.get<LessonRewardPreview>(`/progress/reward-preview/${lessonId}`);
+    return res.data;
+  },
+
+  async saveQuizAttempts(
+    lessonId: number,
+    sessionId: string,
+    attempts: QuizAttemptInput[]
+  ): Promise<{ savedAttempts: number; incorrectAttempts: number }> {
+    const res = await API.post<{ savedAttempts: number; incorrectAttempts: number }>('/progress/quiz-attempts', {
+      lessonId,
+      sessionId,
+      attempts
+    });
     return res.data;
   },
 

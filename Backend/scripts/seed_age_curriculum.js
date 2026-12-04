@@ -177,7 +177,7 @@ const alphabetPhonetics = {
 async function ensureSpeakingLessonType(connection) {
   const [columns] = await connection.query("SHOW COLUMNS FROM lessons LIKE 'lesson_type'");
   if (columns[0] && !String(columns[0].Type).includes("'SPEAKING'")) {
-    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('VIDEO', 'FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
+    await connection.query("ALTER TABLE lessons MODIFY COLUMN lesson_type ENUM('FLASHCARD', 'SPEAKING', 'QUIZ', 'GAME') NOT NULL");
   }
 }
 
