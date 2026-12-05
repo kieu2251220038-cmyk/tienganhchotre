@@ -317,6 +317,8 @@ export interface Question {
   question_text: string;
   media_id?: number;
   media_url?: string;
+  vocabulary_word?: string | null;
+  vocabulary_image_url?: string | null;
   points: number;
   answers?: Answer[];
 }

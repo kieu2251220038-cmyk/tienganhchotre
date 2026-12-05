@@ -108,17 +108,20 @@ export default function RewardPopup({ reward, lessonTitle, onContinue, onClose, 
             backgroundColor: '#FEF9C3',
             border: '2px solid #FDE047',
             borderRadius: '20px',
-            padding: '16px 20px',
-            minWidth: '100px'
+            padding: '20px 14px',
+            minWidth: '112px',
+            flex: '1 1 112px',
+            boxSizing: 'border-box'
           }}>
-            <div style={{ fontSize: '32px' }}>⭐</div>
+            <div style={{ fontSize: '42px', lineHeight: 1 }}>⭐</div>
             <div style={{
               fontFamily: 'Fredoka, sans-serif',
-              fontSize: '28px',
+              fontSize: '46px',
+              lineHeight: 1.1,
               fontWeight: 800,
               color: '#92400E'
             }}>+{reward.starsEarned}</div>
-            <div style={{ fontSize: '12px', color: '#B45309', fontWeight: 700 }}>Ngôi Sao</div>
+            <div style={{ fontSize: '15px', color: '#B45309', fontWeight: 700 }}>Ngôi Sao</div>
           </div>
 
           {/* Coins */}
@@ -126,17 +129,20 @@ export default function RewardPopup({ reward, lessonTitle, onContinue, onClose, 
             backgroundColor: '#FFF7ED',
             border: '2px solid #FED7AA',
             borderRadius: '20px',
-            padding: '16px 20px',
-            minWidth: '100px'
+            padding: '20px 14px',
+            minWidth: '112px',
+            flex: '1 1 112px',
+            boxSizing: 'border-box'
           }}>
-            {useCoinImage ? <CoinRewardVisual size={60} /> : <div style={{ fontSize: '32px' }}>🪙</div>}
+            {useCoinImage ? <CoinRewardVisual size={72} /> : <div style={{ fontSize: '42px', lineHeight: 1 }}>🪙</div>}
             <div style={{
               fontFamily: 'Fredoka, sans-serif',
-              fontSize: '28px',
+              fontSize: '46px',
+              lineHeight: 1.1,
               fontWeight: 800,
               color: '#9A3412'
             }}>+{reward.coinsEarned}</div>
-            <div style={{ fontSize: '12px', color: '#C2410C', fontWeight: 700 }}>Đồng Xu</div>
+            <div style={{ fontSize: '15px', color: '#C2410C', fontWeight: 700 }}>Đồng Xu</div>
           </div>
 
           {/* Streak */}
@@ -144,17 +150,20 @@ export default function RewardPopup({ reward, lessonTitle, onContinue, onClose, 
             backgroundColor: '#FEF2F2',
             border: '2px solid #FECACA',
             borderRadius: '20px',
-            padding: '16px 20px',
-            minWidth: '100px'
+            padding: '20px 14px',
+            minWidth: '112px',
+            flex: '1 1 112px',
+            boxSizing: 'border-box'
           }}>
-            <div style={{ fontSize: '32px' }}>🔥</div>
+            <div style={{ fontSize: '42px', lineHeight: 1 }}>🔥</div>
             <div style={{
               fontFamily: 'Fredoka, sans-serif',
-              fontSize: '28px',
+              fontSize: '46px',
+              lineHeight: 1.1,
               fontWeight: 800,
               color: '#991B1B'
             }}>{reward.currentStreak}</div>
-            <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700 }}>Ngày Liên Tiếp</div>
+            <div style={{ fontSize: '15px', color: '#B91C1C', fontWeight: 700 }}>Ngày Liên Tiếp</div>
           </div>
         </div>
 

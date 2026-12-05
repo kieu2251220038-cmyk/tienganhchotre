@@ -209,9 +209,10 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
 
         // Lấy danh sách đáp án cho từng câu hỏi
         for (const q of questions) {
-            q.media_url = toPublicMediaUrl(req, q.media_url);
             const [answers]: any = await pool.query(
-                `SELECT a.*, m.file_url as media_url, v.meaning_vi,
+                `SELECT a.*, m.file_url as media_url, v.id AS vocabulary_id,
+                        v.word AS vocabulary_word, v.meaning_vi,
+                        v.image_id AS vocabulary_image_id,
                         m_v_img.file_url AS vocabulary_image_url
                  FROM answers a
                  LEFT JOIN media_assets m ON a.media_id = m.id
@@ -222,6 +223,29 @@ export const getLessonById = async (req: Request, res: Response): Promise<void> 
                  WHERE a.question_id = ?`,
                 [lesson.topic_id, q.id]
             );
+
+            // Quiz questions use the vocabulary picture for the correct word.
+            // This keeps old/manual question media from showing as the prompt
+            // and gives the frontend the vocabulary word for a local fallback
+            // when a vocabulary has not been assigned an image asset yet.
+            const correctVocabulary = answers.find((answer: any) => (
+                (answer.is_correct === true || Number(answer.is_correct) === 1)
+                && answer.vocabulary_id
+            ));
+            const vocabularyFallback = vocabularies.find((vocabulary: any) => (
+                Number(vocabulary.image_id) > 0 && vocabulary.image_url
+            )) || vocabularies[0];
+            const questionVocabulary = correctVocabulary || vocabularyFallback;
+            q.vocabulary_word = questionVocabulary?.vocabulary_word || questionVocabulary?.word || null;
+            q.vocabulary_image_url = toPublicMediaUrl(
+                req,
+                questionVocabulary?.vocabulary_image_url || questionVocabulary?.image_url
+            );
+            // The public quiz API intentionally exposes the vocabulary image as
+            // the question image. Answer images remain available only for
+            // backwards compatibility and are not rendered by the quiz UI.
+            q.media_url = q.vocabulary_image_url;
+
             q.answers = answers.map((answer: any) => ({
                 ...answer,
                 media_url: toPublicMediaUrl(req, answer.media_url),

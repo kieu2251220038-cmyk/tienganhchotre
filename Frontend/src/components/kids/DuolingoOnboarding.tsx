@@ -886,58 +886,22 @@ export default function DuolingoOnboarding() {
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '16px',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '28px',
             backgroundColor: '#FEF9C3',
             border: '2.5px solid #FDE047',
-            padding: '12px 28px',
+            padding: '20px 42px',
             borderRadius: '999px',
             boxShadow: '0 4px 0 #EAB308'
           }}>
-            <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#A16207', fontSize: '16px' }}>
-              ⭐ +10 Sao thưởng
+            <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#A16207', fontSize: '23px' }}>
+              <strong style={{ fontSize: '42px', lineHeight: 1 }}>⭐ +10</strong> Sao thưởng
             </span>
-            <span style={{ color: '#CA8A04' }}>•</span>
-            <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#2563EB', fontSize: '16px' }}>
-              🪙 +25 Xu thưởng
+            <span style={{ color: '#CA8A04', fontSize: '28px' }}>•</span>
+            <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 800, color: '#2563EB', fontSize: '23px' }}>
+              <strong style={{ fontSize: '42px', lineHeight: 1 }}>🪙 +25</strong> Xu thưởng
             </span>
-          </div>
-
-          {/* Recommended Level Card */}
-          <div style={{
-            backgroundColor: '#F0FDF4',
-            border: '2.5px solid #86EFAC',
-            borderRadius: '24px',
-            padding: '24px 28px',
-            maxWidth: '580px',
-            width: '100%',
-            textAlign: 'left',
-            boxShadow: '0 6px 0 #BBF7D0'
-          }}>
-            <div style={{
-              fontSize: '12px',
-              fontWeight: 800,
-              color: '#166534',
-              textTransform: 'uppercase',
-              letterSpacing: '0.8px',
-              marginBottom: '6px'
-            }}>
-              ✨ CẤP ĐỘ HỌC ĐƯỢC ĐỀ XUẤT:
-            </div>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              fontFamily: 'Fredoka, sans-serif',
-              fontSize: '24px',
-              fontWeight: 800,
-              color: '#15803D'
-            }}>
-              <span>{recommendedLevel.badgeEmoji}</span>
-              <span>{recommendedLevel.title}</span>
-            </div>
-            <p style={{ fontSize: '14px', color: '#334155', lineHeight: 1.55, margin: '10px 0 0 0', fontWeight: 500 }}>
-              {recommendedLevel.desc}
-            </p>
           </div>
 
           {/* Button to proceed to create profile */}

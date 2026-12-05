@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { adminService, getAdminErrorMessage, type AdminQuizQuestion, type AdminLesson } from '../../services/adminService';
 
 const getStageLabel = (lesson: AdminLesson) => {
@@ -38,6 +38,7 @@ export default function QuizManager() {
   const [questionMediaId, setQuestionMediaId] = useState<number | null>(null);
   const [questionImageUrl, setQuestionImageUrl] = useState('');
   const [questionImageData, setQuestionImageData] = useState('');
+  const questionImageInputRef = useRef<HTMLInputElement | null>(null);
   const [points, setPoints] = useState(10);
   const [answers, setAnswers] = useState<QuizAnswerForm[]>(createEmptyAnswers());
 
@@ -167,6 +168,16 @@ export default function QuizManager() {
       setMessage('');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleRemoveQuestionImage = () => {
+    setQuestionMediaId(null);
+    setQuestionImageUrl('');
+    setQuestionImageData('');
+    if (questionImageInputRef.current) {
+      questionImageInputRef.current.value = '';
+    }
+    setMessage('');
   };
 
   const handleSelectCorrect = (index: number) => {
@@ -473,17 +484,27 @@ export default function QuizManager() {
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <input
+                    ref={questionImageInputRef}
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/gif"
                     onChange={(e) => handleQuestionImageChange(e.target.files?.[0])}
                     style={{ maxWidth: '230px', fontSize: '12px' }}
                   />
                   {(questionImageData || questionImageUrl) && (
-                    <img
-                      src={questionImageData || questionImageUrl}
-                      alt="Ảnh câu hỏi"
-                      style={{ width: '72px', height: '52px', objectFit: 'contain', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC' }}
-                    />
+                    <>
+                      <img
+                        src={questionImageData || questionImageUrl}
+                        alt="Ảnh câu hỏi"
+                        style={{ width: '72px', height: '52px', objectFit: 'contain', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleRemoveQuestionImage}
+                        style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FFF1F2', color: '#BE123C', cursor: 'pointer', fontWeight: 700, fontSize: '12px' }}
+                      >
+                        Xóa ảnh
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

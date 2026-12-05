@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import { progressService, type LessonRewardResult, type QuizAttemptInput } from '../../services/progressService';
 import { authService } from '../../services/authService';
-import type { Question, Answer } from '../../types';
+import type { Question, Answer, Vocabulary } from '../../types';
 import { cancelSpeech, speakBilingual, sounds } from '../../utils/soundEffects';
+import { getVocabularyDisplayImage, getVocabularyFallbackImage } from '../../utils/vocabularyVisuals';
 import RewardPopup from '../../components/RewardPopup';
 import CoinRewardVisual from '../../components/CoinRewardVisual';
 import FireworksCelebration from '../../components/FireworksCelebration';
@@ -43,6 +44,33 @@ const getBilingualQuestionText = (questionText: string): { english: string; viet
   return { english: text, vietnamese: '' };
 };
 
+const normalizeVocabularyWord = (value?: string | null): string => (
+  String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ')
+);
+
+const getQuestionVocabulary = (
+  question: Pick<Question, 'question_text' | 'answers' | 'vocabulary_word'>,
+  vocabularies: Vocabulary[]
+): Vocabulary | undefined => {
+  const correctAnswer = question.answers?.find(isCorrectAnswer);
+  const exactWords = [question.vocabulary_word, correctAnswer?.answer_text]
+    .map(normalizeVocabularyWord)
+    .filter(Boolean);
+
+  const exactMatch = vocabularies.find((vocabulary) => (
+    exactWords.includes(normalizeVocabularyWord(vocabulary.word))
+  ));
+  if (exactMatch) return exactMatch;
+
+  const questionText = normalizeVocabularyWord(question.question_text);
+  const textMatch = vocabularies
+    .filter((vocabulary) => normalizeVocabularyWord(vocabulary.word).length > 1)
+    .sort((left, right) => right.word.length - left.word.length)
+    .find((vocabulary) => questionText.includes(normalizeVocabularyWord(vocabulary.word)));
+
+  return textMatch || vocabularies[0];
+};
+
 const createQuizSessionId = (): string => (
   `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 );
@@ -51,6 +79,7 @@ export default function QuizLesson() {
   const { lessonId = '3' } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [vocabularies, setVocabularies] = useState<Vocabulary[]>([]);
   const [quizLoading, setQuizLoading] = useState(true);
   const [quizLoadError, setQuizLoadError] = useState('');
   const [originalQuestions, setOriginalQuestions] = useState<Question[]>([]);
@@ -73,6 +102,7 @@ export default function QuizLesson() {
     setQuizLoading(true);
     setQuizLoadError('');
     setQuestions([]);
+    setVocabularies([]);
     setReward(null);
     setCoinReward(null);
     quizSessionIdRef.current = createQuizSessionId();
@@ -84,6 +114,7 @@ export default function QuizLesson() {
     courseService.getLessonDetail(Number(lessonId))
       .then((res) => {
         if (res.questions && res.questions.length > 0) {
+          setVocabularies(res.vocabularies || []);
           setQuestions(res.questions.map(shuffleQuestionAnswers));
           setOriginalQuestions(res.questions);
           setCurrentIndex(0);
@@ -109,7 +140,15 @@ export default function QuizLesson() {
     ]
   };
   const bilingualQuestion = getBilingualQuestionText(currentQ.question_text);
-  const promptImage = currentQ.media_url || '';
+  const questionVocabulary = getQuestionVocabulary(currentQ, vocabularies);
+  const promptImage = questionVocabulary
+    ? getVocabularyDisplayImage(
+      questionVocabulary.word,
+      questionVocabulary.image_url,
+      questionVocabulary.meaning_vi
+    )
+    : currentQ.vocabulary_image_url
+      || (currentQ.vocabulary_word ? getVocabularyFallbackImage(currentQ.vocabulary_word) : '');
 
   const handlePronounceQuestion = () => {
     sounds.playClick();
@@ -323,7 +362,7 @@ export default function QuizLesson() {
           </div>
         </div>
       ) : (
-        /* ================= U06 - NỘI DUNG CÂU HỎI & 4 LỰA CHỌN BẰNG HÌNH ẢNH ================= */
+        /* ================= U06 - NỘI DUNG CÂU HỎI & 4 LỰA CHỌN BẰNG CHỮ ================= */
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Question Box */}
           <div style={{
@@ -378,7 +417,7 @@ export default function QuizLesson() {
             )}
           </div>
 
-          {/* 4 Image Choices Grid */}
+          {/* 4 Text Choices Grid */}
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, 1fr)',
@@ -426,14 +465,6 @@ export default function QuizLesson() {
                     userSelect: 'none'
                   }}
                 >
-                  {(ans.image_url || ans.media_url) && (
-                    <img
-                      src={ans.image_url || ans.media_url || ''}
-                      alt={ans.answer_text || 'Answer image'}
-                      title={ans.answer_text || 'Answer image'}
-                      style={{ width: '100%', height: 150, objectFit: 'contain', borderRadius: 18, marginBottom: ans.answer_text?.trim() ? '12px' : 0 }}
-                    />
-                  )}
                   {ans.answer_text?.trim() && (
                     <div style={{
                       width: '100%',
