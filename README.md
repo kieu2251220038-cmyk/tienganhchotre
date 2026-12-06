@@ -156,3 +156,12 @@ Tham khảo các biến mẫu trong [Backend/.env.example](./Backend/.env.exampl
 
 Dự án hiện tập trung phát triển và duy trì phiên bản Web gồm Backend và Frontend. Phiên bản Mobile đã ngừng phát triển.
 
+### 🚀 Triển khai Web
+
+- **Docker Compose:** dự án có sẵn Frontend, Backend và MySQL để chạy local.
+- **MySQL XAMPP:** dùng `docker-compose.local-mysql.yml` để Docker Backend kết nối trực tiếp tới database `kids_english_db` đang chạy trên máy Windows.
+- **Vercel:** repository đã có cấu hình Docker Services để route `/` tới Frontend và `/api` tới Backend. Khi triển khai production, Backend cần kết nối tới MySQL có địa chỉ public; Vercel không thể truy cập MySQL XAMPP trên máy local.
+- **CI/CD:** workflow trên GitHub kiểm tra build Frontend, Backend và Docker image. Job deploy Vercel chạy khi push vào nhánh `main` sau khi đã cấu hình các GitHub Secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` và `VERCEL_PROJECT_ID`.
+
+Không commit thông tin đăng nhập, mật khẩu database hoặc file môi trường thật lên repository.
+
