@@ -3,8 +3,7 @@
   "services": {
     "frontend": {
       "root": "Frontend",
-      "entrypoint": "Dockerfile",
-      "runtime": "container"
+      "framework": "vite"
     },
     "backend": {
       "root": "Backend",
