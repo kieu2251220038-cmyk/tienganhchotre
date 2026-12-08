@@ -136,13 +136,11 @@ export default function FireworksCelebration({ visible, eventKey, onDone, coinRe
         />
       ))}
 
-      <div className={`fireworks-message${typeof coinReward === 'number' ? ' fireworks-coin-message' : ''}`}>
-        {typeof coinReward === 'number' ? (
-          <>
-            <CoinRewardVisual amount={coinReward} size={96} /> <span aria-hidden="true">✨</span>
-          </>
-        ) : '🎉 Correct! Great job! ✨'}
-      </div>
+      {typeof coinReward === 'number' && (
+        <div className="fireworks-message fireworks-coin-message">
+          <CoinRewardVisual amount={coinReward} size={96} /> <span aria-hidden="true">✨</span>
+        </div>
+      )}
     </div>
   );
 }

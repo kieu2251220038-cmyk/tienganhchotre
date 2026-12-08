@@ -99,6 +99,7 @@ export default function SpeakingAI() {
   const [aiFeedback, setAiFeedback] = useState<string>('');
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationKey, setCelebrationKey] = useState(0);
+  const [coinReward, setCoinReward] = useState<number | null>(null);
   const [whisperEnabled, setWhisperEnabled] = useState(false);
   const [openAiWhisperEnabled, setOpenAiWhisperEnabled] = useState(false);
   const pronunciationAttemptsRef = useRef<PronunciationAttempt[]>([]);
@@ -116,7 +117,25 @@ export default function SpeakingAI() {
     hasSubmittedCurrentWordRef.current = false;
     setSessionSummary(null);
     setRecordingNotice('');
+    setCoinReward(null);
   }, [lessonId, topicId]);
+
+  useEffect(() => {
+    if (!lessonId) return undefined;
+
+    let isMounted = true;
+    progressService.getLessonRewardPreview(lessonId)
+      .then((preview) => {
+        if (isMounted) setCoinReward(preview.coinsEarned);
+      })
+      .catch(() => {
+        // The celebration can still run if the reward preview API is temporarily unavailable.
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [lessonId]);
 
   useEffect(() => {
     voiceService.getStatus().then((status) => {
@@ -686,7 +705,10 @@ export default function SpeakingAI() {
       if (summary.userId > 0) {
         try {
           const result = await progressService.completeLesson(summary.userId, lessonId, summary.averageScore);
-          if (result) setReward(result);
+          if (result) {
+            setCoinReward(result.coinsEarned);
+            setReward(result);
+          }
         } catch (error) {
           console.error('Không thể lưu hoàn thành bài nói:', error);
         }
@@ -702,6 +724,7 @@ export default function SpeakingAI() {
         visible={showCelebration}
         eventKey={celebrationKey}
         onDone={() => setShowCelebration(false)}
+        coinReward={coinReward}
       />
       {reward && (
         <RewardPopup
